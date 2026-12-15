@@ -4,7 +4,7 @@ set -e
 
 BUCKET="alphabetsheaven"
 REMOTE_PATH="artwork"
-LOCAL_PATH="$(dirname "$0")/artwork"
+LOCAL_PATH="$(dirname "$0")/releases/images/artwork/high"
 
 rclone sync "$LOCAL_PATH" "r2:$BUCKET/$REMOTE_PATH" \
   --exclude ".DS_Store" \

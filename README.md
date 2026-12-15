@@ -236,20 +236,24 @@ Adds a dark radial vignette to each image and saves a `<name>back<.ext>` alongsi
 
 `releases/artwork.html` is a gallery of artwork with a lightbox viewer (keyboard ←/→/Esc, swipe on touch, deep-link via `artwork.html?id=<slug>`). It reads its list from `releases/artwork.json`.
 
-Each piece has two versions:
-
-| Version | Path | Size | Where it lives |
-|---|---|---|---|
-| Low res | `releases/images/artwork/<slug>.jpg` | 800px long edge | committed — used in the grid and as an instant placeholder in the viewer |
-| High res | `artwork/<slug>.jpg` | 2400px long edge | gitignored — uploaded to R2, swapped in by the viewer once loaded |
-
-### Adding a piece
-
-```bash
-node process-artwork.js ~/Documents/MyPiece.png "My Piece" [--year 2024] [--slug my-piece] [--description "..."]
-./sync-artwork.sh   # uploads artwork/ to r2:alphabetsheaven/artwork
+```
+releases/images/artwork/
+├── Being There.jpg       ← originals, filename = title (gitignored)
+├── You are my I.PNG
+├── low/<slug>.jpg        ← 800px long edge — committed, used in the grid + instant placeholder
+└── high/<slug>.jpg       ← 2400px long edge — gitignored, uploaded to R2, swapped in by the viewer
 ```
 
-`process-artwork.js` writes both versions (never upscaling, flattening any transparency onto black) and adds or updates the entry in `releases/artwork.json`. Re-running it for an existing slug overwrites the images and updates the entry in place. Edit `artwork.json` by hand to reorder pieces or tweak titles/descriptions — the grid follows the file's order.
+### Adding / removing pieces
 
-If the high-res image isn't on R2 yet (e.g. local dev before syncing), the viewer just shows the low-res version.
+1. Drop originals into (or delete them from) `releases/images/artwork/`. The filename becomes the title: `You are my I.PNG` → "You are my I", slug `you-are-my-i`.
+2. Run:
+
+```bash
+node process-artwork.js     # add --force to regenerate everything
+./sync-artwork.sh           # uploads high/ to r2:alphabetsheaven/artwork
+```
+
+`process-artwork.js` only re-renders pieces whose original is newer than their outputs, never upscales, and flattens any transparency onto black. It then rebuilds `releases/artwork.json`: existing entries keep their position and any fields you've hand-edited (`title`, `year`, `description`), new pieces are appended, and pieces whose original has gone are removed. Reorder the grid by reordering `artwork.json`.
+
+If a high-res image isn't on R2 yet (e.g. local dev before syncing), the viewer just shows the low-res version.
