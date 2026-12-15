@@ -1,0 +1,71 @@
+{
+  "cdn": "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/artwork",
+  "pieces": [
+    {
+      "id": "hi",
+      "title": "Hi",
+      "width": 2400,
+      "height": 1500
+    },
+    {
+      "id": "bleak-star",
+      "title": "Bleak Star",
+      "width": 2400,
+      "height": 1676
+    },
+    {
+      "id": "being-there",
+      "title": "Being There",
+      "width": 2400,
+      "height": 1350
+    },
+    {
+      "id": "club",
+      "title": "Club",
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "id": "deep-blue",
+      "title": "Deep Blue",
+      "width": 2388,
+      "height": 1668
+    },
+    {
+      "id": "mito",
+      "title": "Mito",
+      "width": 2400,
+      "height": 1500
+    },
+    {
+      "id": "sake",
+      "title": "Sake",
+      "width": 1500,
+      "height": 1500
+    },
+    {
+      "id": "you-are-my-i",
+      "title": "You are my I",
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "id": "floss",
+      "title": "Floss",
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "id": "infra",
+      "title": "Infra",
+      "width": 2048,
+      "height": 2048
+    },
+    {
+      "id": "mass-ascension",
+      "title": "Mass Ascension",
+      "width": 2048,
+      "height": 2048
+    }
+  ]
+}

@@ -229,3 +229,34 @@ node add-vignette.js <image.jpg> [image2.jpg ...]
 ```
 
 Adds a dark radial vignette to each image and saves a `<name>back<.ext>` alongside it. Strength and inner radius are tunable at the top of the file.
+
+---
+
+## Artwork gallery
+
+`releases/artwork.html` is a gallery of artwork with a lightbox viewer (keyboard ←/→/Esc, swipe on touch, deep-link via `artwork.html?id=<slug>`). It reads its list from `releases/artwork.json`.
+
+```
+releases/images/artwork/
+├── Being There.jpg       ← originals, filename = title (gitignored)
+├── You are my I.PNG
+├── low/<slug>.jpg        ← 800px long edge — committed, used in the grid + instant placeholder
+└── high/<slug>.jpg       ← 2400px long edge — gitignored, uploaded to R2, swapped in by the viewer
+```
+
+### Adding / removing pieces
+
+1. Drop originals into (or delete them from) `releases/images/artwork/`. The filename becomes the title: `You are my I.PNG` → "You are my I", slug `you-are-my-i`.
+2. Run:
+
+```bash
+node process-artwork.js     # add --force to regenerate everything
+./sync-artwork.sh           # uploads high/ to r2:alphabetsheaven/artwork,
+                            # and backs up originals to r2:alphabetsheaven/artwork-originals
+```
+
+The originals backup uses `rclone copy`, not `sync`: deleting an original locally removes it from the gallery but never from the backup.
+
+`process-artwork.js` only re-renders pieces whose original is newer than their outputs, never upscales, and flattens any transparency onto black. It then rebuilds `releases/artwork.json`: existing entries keep their position and any fields you've hand-edited (`title`, `year`, `description`), new pieces are appended, and pieces whose original has gone are removed. Reorder the grid by reordering `artwork.json`.
+
+If a high-res image isn't on R2 yet (e.g. local dev before syncing), the viewer just shows the low-res version.
