@@ -251,8 +251,11 @@ releases/images/artwork/
 
 ```bash
 node process-artwork.js     # add --force to regenerate everything
-./sync-artwork.sh           # uploads high/ to r2:alphabetsheaven/artwork
+./sync-artwork.sh           # uploads high/ to r2:alphabetsheaven/artwork,
+                            # and backs up originals to r2:alphabetsheaven/artwork-originals
 ```
+
+The originals backup uses `rclone copy`, not `sync`: deleting an original locally removes it from the gallery but never from the backup.
 
 `process-artwork.js` only re-renders pieces whose original is newer than their outputs, never upscales, and flattens any transparency onto black. It then rebuilds `releases/artwork.json`: existing entries keep their position and any fields you've hand-edited (`title`, `year`, `description`), new pieces are appended, and pieces whose original has gone are removed. Reorder the grid by reordering `artwork.json`.
 
