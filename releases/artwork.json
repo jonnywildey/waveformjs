@@ -48,6 +48,24 @@
       "title": "You are my I",
       "width": 2400,
       "height": 2400
+    },
+    {
+      "id": "floss",
+      "title": "Floss",
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "id": "infra",
+      "title": "Infra",
+      "width": 2048,
+      "height": 2048
+    },
+    {
+      "id": "mass-ascension",
+      "title": "Mass Ascension",
+      "width": 2048,
+      "height": 2048
     }
   ]
 }
