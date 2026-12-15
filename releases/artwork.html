@@ -50,27 +50,25 @@
                 margin: 0;
             }
 
-            /* ── Masonry grid (CSS columns keeps original aspect ratios) ── */
+            /* ── Grid: uniform square tiles, 3 per row ── */
 
             .artwork-grid {
-                columns: 3 260px;
-                column-gap: 20px;
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
             }
 
             .artwork-card {
                 display: block;
                 width: 100%;
-                margin: 0 0 20px;
+                aspect-ratio: 1;
+                margin: 0;
                 padding: 0;
-                break-inside: avoid;
                 background: rgba(var(--panel-rgb), 0.9);
                 border: 1px solid rgba(255, 255, 255, 0.06);
                 border-radius: 10px;
                 overflow: hidden;
                 cursor: zoom-in;
-                font: inherit;
-                color: inherit;
-                text-align: left;
                 transition:
                     transform 0.18s ease,
                     border-color 0.18s ease,
@@ -85,27 +83,13 @@
                 outline: none;
             }
 
+            /* crop to fill the square; the lightbox shows the whole piece */
             .artwork-card img {
                 display: block;
                 width: 100%;
-                height: auto;
+                height: 100%;
+                object-fit: cover;
                 background: rgba(255, 255, 255, 0.04);
-            }
-
-            .artwork-info {
-                padding: 10px 14px 12px;
-            }
-
-            .artwork-title {
-                color: white;
-                font-size: 0.9em;
-                font-weight: 600;
-            }
-
-            .artwork-year {
-                color: rgba(255, 255, 255, 0.3);
-                font-size: 0.72em;
-                letter-spacing: 0.04em;
             }
 
             /* ── Lightbox ── */
@@ -154,6 +138,7 @@
             .lightbox-caption .artwork-title {
                 font-family: "Josefin Sans", sans-serif;
                 font-size: 1.1em;
+                font-weight: 600;
                 letter-spacing: 0.04em;
             }
 
@@ -231,11 +216,10 @@
                     padding: 32px 16px 80px;
                 }
                 .artwork-grid {
-                    columns: 2;
-                    column-gap: 12px;
+                    gap: 8px;
                 }
                 .artwork-card {
-                    margin-bottom: 12px;
+                    border-radius: 6px;
                 }
                 .lightbox-stage {
                     padding: 56px 8px 0;
@@ -318,18 +302,12 @@
                 pieces.forEach((p, i) => {
                     const card = document.createElement("button");
                     card.className = "artwork-card";
-                    card.innerHTML = `
-                        <img loading="lazy" width="${p.width}" height="${p.height}" />
-                        <div class="artwork-info">
-                            <div class="artwork-title"></div>
-                            ${p.year ? '<div class="artwork-year"></div>' : ""}
-                        </div>`;
-                    const img = card.querySelector("img");
+                    card.title = p.title; // hover tooltip; name also shows in the lightbox
+                    const img = document.createElement("img");
+                    img.loading = "lazy";
                     img.src = lowUrl(p);
                     img.alt = p.title;
-                    card.querySelector(".artwork-title").textContent = p.title;
-                    if (p.year)
-                        card.querySelector(".artwork-year").textContent = p.year;
+                    card.appendChild(img);
                     card.addEventListener("click", () => open(i));
                     grid.appendChild(card);
                 });
