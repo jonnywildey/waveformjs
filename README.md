@@ -229,3 +229,27 @@ node add-vignette.js <image.jpg> [image2.jpg ...]
 ```
 
 Adds a dark radial vignette to each image and saves a `<name>back<.ext>` alongside it. Strength and inner radius are tunable at the top of the file.
+
+---
+
+## Artwork gallery
+
+`releases/artwork.html` is a gallery of artwork with a lightbox viewer (keyboard ←/→/Esc, swipe on touch, deep-link via `artwork.html?id=<slug>`). It reads its list from `releases/artwork.json`.
+
+Each piece has two versions:
+
+| Version | Path | Size | Where it lives |
+|---|---|---|---|
+| Low res | `releases/images/artwork/<slug>.jpg` | 800px long edge | committed — used in the grid and as an instant placeholder in the viewer |
+| High res | `artwork/<slug>.jpg` | 2400px long edge | gitignored — uploaded to R2, swapped in by the viewer once loaded |
+
+### Adding a piece
+
+```bash
+node process-artwork.js ~/Documents/MyPiece.png "My Piece" [--year 2024] [--slug my-piece] [--description "..."]
+./sync-artwork.sh   # uploads artwork/ to r2:alphabetsheaven/artwork
+```
+
+`process-artwork.js` writes both versions (never upscaling, flattening any transparency onto black) and adds or updates the entry in `releases/artwork.json`. Re-running it for an existing slug overwrites the images and updates the entry in place. Edit `artwork.json` by hand to reorder pieces or tweak titles/descriptions — the grid follows the file's order.
+
+If the high-res image isn't on R2 yet (e.g. local dev before syncing), the viewer just shows the low-res version.

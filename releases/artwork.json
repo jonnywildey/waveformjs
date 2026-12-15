@@ -1,0 +1,17 @@
+{
+  "cdn": "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/artwork",
+  "pieces": [
+    {
+      "id": "hi",
+      "title": "Hi",
+      "width": 2400,
+      "height": 2400
+    },
+    {
+      "id": "bleak-star",
+      "title": "Bleak Star",
+      "width": 2400,
+      "height": 1676
+    }
+  ]
+}
