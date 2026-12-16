@@ -22,3 +22,6 @@ bower_components/
 # artwork originals + high-res (high-res is uploaded to R2 by sync-artwork.sh)
 releases/images/artwork/*
 !releases/images/artwork/low/
+
+# work-in-progress releases (uploaded to R2 by wip.js, never committed)
+/wip/

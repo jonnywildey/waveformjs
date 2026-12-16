@@ -21,6 +21,9 @@ class Waveform {
     this._rafId = null;
     this._scrubProgress = null;
     this.onEnded = () => {};
+    // Optional base URL for svg/ + json/ (used by wip.html to load from R2).
+    // Empty for regular release pages, which load them relative to the page.
+    this.assetBase = (window.albumConfig && window.albumConfig.assetBase) || "";
     if (!this.isIos) {
       this._setupFx().then(() => this._setupControls());
     } else {
@@ -154,7 +157,7 @@ class Waveform {
     this._stop();
     this._createHtml(trackInfo);
 
-    fetch("json/" + trackInfo.svgId + ".json")
+    fetch(this.assetBase + "json/" + trackInfo.svgId + ".json")
       .then((r) => r.json())
       .then((data) => {
         this.imageInfo = data;
@@ -201,6 +204,29 @@ class Waveform {
           this.pauseState = "reset";
           this._loadAudio(cb);
         });
+        if (this.assetBase) this._loadRemoteSvg(obj, trackInfo);
+      });
+  }
+
+  // Cross-origin <object> SVGs can't be scripted (contentDocument is null), so
+  // fetch the SVG and serve it from a same-origin blob: URL instead.
+  _loadRemoteSvg(obj, trackInfo) {
+    fetch(this.assetBase + "svg/" + trackInfo.svgId + ".svg")
+      .then((r) => r.text())
+      .then((text) => {
+        // The stylesheet href is relative to svg/<slug>/ — point it at ours.
+        const css = new URL("style/waveformjs.css", document.baseURI).href;
+        text = text.replace(
+          /(<\?xml-stylesheet href=")[^"]*(")/,
+          `$1${css}$2`,
+        );
+        const url = URL.createObjectURL(
+          new Blob([text], { type: "image/svg+xml" }),
+        );
+        obj.addEventListener("load", () => URL.revokeObjectURL(url), {
+          once: true,
+        });
+        obj.data = url;
       });
   }
 
@@ -222,7 +248,7 @@ class Waveform {
     obj.id = "svg-" + this.id;
     obj.className = "svg-object";
     obj.type = "image/svg+xml";
-    obj.data = "svg/" + trackInfo.svgId + ".svg";
+    if (!this.assetBase) obj.data = "svg/" + trackInfo.svgId + ".svg";
     wrap.appendChild(obj);
     container.appendChild(wrap);
   }
@@ -558,7 +584,12 @@ const formatTime = (s) => {
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  // wip.html fetches its config asynchronously; regular pages set it inline.
+  if (window.albumConfigPromise) {
+    window.albumConfig = await window.albumConfigPromise;
+    if (!window.albumConfig) return;
+  }
   const {
     artist,
     title,
@@ -822,10 +853,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Load initial track (from ?id= param or first track)
+  // Load initial track (from ?id=<slug>, ?track=<number, 1-based>, or first track)
   const params = new URLSearchParams(window.location.search);
   const id = params.get("id");
-  const initial = tracks.find((t) => t.id === id) || tracks[0];
+  const trackNum = parseInt(params.get("track"), 10);
+  const initial =
+    tracks.find((t) => t.id === id) || tracks[trackNum - 1] || tracks[0];
   setActiveTrack(initial.id);
   player.run(initial);
 
