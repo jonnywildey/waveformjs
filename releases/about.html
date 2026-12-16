@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="favicon.ico" />
+        <title>Alphabets Heaven — About</title>
+        <link href="style/navbar.css" rel="stylesheet" />
+        <link href="style/alphabets.css" rel="stylesheet" />
+        <style>
+            :root {
+                --panel-rgb: 10, 10, 16;
+                --accent: #484848;
+                --accent-rgb: 72, 72, 72;
+                --bg-overlay: rgba(0, 0, 0, 0.55);
+            }
+
+            .content-container {
+                background:
+                    linear-gradient(var(--bg-overlay), var(--bg-overlay)),
+                    url("images/promo/promo8.jpg") no-repeat center / cover;
+                background-attachment: fixed;
+                min-height: 100vh;
+            }
+
+            .about-hub {
+                max-width: 1100px;
+                margin: 0 auto;
+                padding: 48px 32px 100px;
+            }
+
+            .hub-heading {
+                text-align: center;
+                margin-bottom: 48px;
+            }
+
+            .hub-heading h1 {
+                font-size: 2em;
+                font-weight: 700;
+                color: white;
+                letter-spacing: 0.04em;
+                margin: 0;
+            }
+
+            /* ── Sections ── */
+
+            .about-section {
+                margin-bottom: 56px;
+            }
+
+            .section-title {
+                color: rgba(255, 255, 255, 0.45);
+                font-size: 0.75em;
+                font-weight: 500;
+                letter-spacing: 0.14em;
+                text-transform: uppercase;
+                margin: 0 0 16px;
+                padding-bottom: 10px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+
+            .panel {
+                background: rgba(var(--panel-rgb), 0.9);
+                border: 1px solid rgba(255, 255, 255, 0.06);
+                border-radius: 10px;
+                padding: 24px 28px;
+                color: rgba(255, 255, 255, 0.8);
+                line-height: 1.65;
+            }
+
+            .panel p {
+                margin: 0 0 1em;
+            }
+            .panel p:last-child {
+                margin-bottom: 0;
+            }
+
+            .contact-list {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: 8px;
+            }
+
+            .contact-list span {
+                display: inline-block;
+                min-width: 110px;
+                color: rgba(255, 255, 255, 0.35);
+                font-size: 0.8em;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+
+            .contact-list a {
+                border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+            }
+
+            /* ── Collaborators ── */
+
+            .collab-group + .collab-group {
+                margin-top: 32px;
+            }
+
+            .collab-group-title {
+                color: rgba(255, 255, 255, 0.3);
+                font-size: 0.7em;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                margin: 0 0 12px;
+            }
+
+            .collab-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 16px;
+            }
+
+            .collab-card {
+                background: rgba(var(--panel-rgb), 0.9);
+                border: 1px solid rgba(255, 255, 255, 0.06);
+                border-radius: 10px;
+                padding: 16px 18px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                transition:
+                    border-color 0.18s ease,
+                    box-shadow 0.18s ease;
+            }
+
+            .collab-card:hover {
+                border-color: rgba(var(--accent-rgb), 0.5);
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            }
+
+            .collab-name {
+                color: white;
+                font-size: 1em;
+                font-weight: 600;
+            }
+
+            .collab-role {
+                color: rgba(255, 255, 255, 0.45);
+                font-size: 0.8em;
+            }
+
+            .collab-releases {
+                font-size: 0.75em;
+                color: rgba(255, 255, 255, 0.3);
+                letter-spacing: 0.03em;
+            }
+
+            .collab-releases a {
+                color: rgba(255, 255, 255, 0.55);
+            }
+            .collab-releases a:hover {
+                color: white;
+                opacity: 1;
+            }
+
+            .collab-links {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 6px;
+            }
+
+            .collab-links a {
+                font-size: 0.68em;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                padding: 3px 10px;
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 20px;
+                color: rgba(255, 255, 255, 0.6);
+                transition:
+                    border-color 0.18s ease,
+                    color 0.18s ease;
+            }
+
+            .collab-links a:hover {
+                border-color: rgba(255, 255, 255, 0.4);
+                color: white;
+                opacity: 1;
+            }
+
+            @media (max-width: 600px) {
+                .about-hub {
+                    padding: 32px 16px 80px;
+                }
+                .panel {
+                    padding: 18px 18px;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="content-container">
+            <nav class="navbar navbar-static-top">
+                <div class="navbar-collapse">
+                    <ul class="nav navbar-nav">
+                        <li><a href="index.html">Alphabets Heaven</a></li>
+                    </ul>
+                    <div class="nav-social">
+                        <a
+                            href="http://www.soundcloud.com/alphabetsheaven"
+                            target="_blank"
+                            rel="noopener"
+                            ><img src="images/social/sc2.png" alt="SoundCloud"
+                        /></a>
+                        <a
+                            href="https://alphabetsheaven.bandcamp.com/"
+                            target="_blank"
+                            rel="noopener"
+                            ><img
+                                src="images/social/bandcamp.png"
+                                alt="Bandcamp"
+                        /></a>
+                        <a href="about.html" class="active" title="About"
+                            ><img src="images/social/info.svg" alt="About"
+                        /></a>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="about-hub">
+                <div class="hub-heading">
+                    <h1 class="player-header-title">About</h1>
+                </div>
+
+                <!-- ── Contact ── -->
+                <section class="about-section">
+                    <h2 class="section-title">Contact</h2>
+                    <div class="panel">
+                        <ul class="contact-list">
+                            <!-- TODO: add email / management / booking -->
+                            <li>
+                                <span>SoundCloud</span>
+                                <a
+                                    href="http://www.soundcloud.com/alphabetsheaven"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >soundcloud.com/alphabetsheaven</a
+                                >
+                            </li>
+                            <li>
+                                <span>Bandcamp</span>
+                                <a
+                                    href="https://alphabetsheaven.bandcamp.com/"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >alphabetsheaven.bandcamp.com</a
+                                >
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- ── Collaborators ── -->
+                <section class="about-section">
+                    <h2 class="section-title">Collaborators</h2>
+                    <div id="collaborators"></div>
+                </section>
+
+                <!-- ── Labels ── -->
+                <section class="about-section">
+                    <h2 class="section-title">Labels</h2>
+                    <div id="labels"></div>
+                </section>
+            </div>
+        </div>
+
+        <script>
+            // Releases on this site, referenced by key below.
+            const RELEASES = {
+                eis: ["Eternal Infraviolet Sunset", "eternal-infraviolet.html"],
+                subtitles: ["Subtitles", "subtitles.html"],
+                wander: ["Wander", "wander.html"],
+                stories: ["Stories", "stories.html"],
+                ests: [
+                    "Everything Stays The Same",
+                    "everything-stays-the-same.html",
+                ],
+                mountainsound: ["Mountainsound", "mountainsound.html"],
+                siamese: ["Siamese Burn EP", "siamese-burn.html"],
+                boosh: ["Boosh", "boosh.html"],
+                jays: ["Jay's Odyssey", "jays-odyssey.html"],
+                egs: ["Eternal Gold Somnolence", "eternal-gold-somnolence.html"],
+                cielo: ["Cielo", "cielo.html"],
+                lifestyle: ["Your Lifestyle", "your-lifestyle.html"],
+            };
+
+            // Link helpers: pass the handle / subdomain, or a full URL.
+            const sc = (h) => (h.startsWith("http") ? h : `https://soundcloud.com/${h}`);
+            const bc = (h) => (h.startsWith("http") ? h : `https://${h}.bandcamp.com/`);
+            const ig = (h) => (h.startsWith("http") ? h : `https://www.instagram.com/${h}/`);
+            const links = ({ soundcloud, bandcamp, instagram, spotify, beatport, release, website } = {}) => ({
+                soundcloud: soundcloud && sc(soundcloud),
+                bandcamp: bandcamp && bc(bandcamp),
+                instagram: instagram && ig(instagram),
+                spotify,
+                beatport,
+                release,
+                website,
+            });
+
+            // Collaborator list.
+            //   releases: keys from RELEASES above (linked "Appears on")
+            //   note:     free text, e.g. for remixes not on this site
+            //   links:    soundcloud / bandcamp / instagram handles (or full URLs), website URL
+            // Many handles are best guesses: check them.
+            const COLLABORATORS = [
+                {
+                    group: "Musicians & Vocalists",
+                    people: [
+                        { name: "Deft", role: "Production, 'Pride and Joy'", releases: ["subtitles", "ests"],
+                          links: links({ soundcloud: "deft", bandcamp: "deftldn", instagram: "deft.music" }) },
+                        { name: "CDR (Create Define Release)", role: "Producer community",
+                          links: links({ bandcamp: "createdefinerelease", instagram: "createdefinerelease",
+                                         website: "https://www.createdefinerelease.com/producers/alphabets-heaven" }) },
+                        { name: "Efflux", role: "", // TODO: role
+                          links: links({ bandcamp: "efflux" }) },
+                        { name: "K15", role: "",  // TODO: role
+                          links: links({ soundcloud: "k15", bandcamp: "k15music", instagram: "k15music", website: "https://k15music.co.uk/" }) },
+                        { name: "Nick Blackos", role: "", // TODO: role
+                          links: links({ spotify: "https://open.spotify.com/artist/1S59dmC53S2ih9YILTcyuI" }) },
+                        { name: "Marcus Hamblett", role: "", // TODO: role
+                          links: links({ soundcloud: "marcushamblett", bandcamp: "marcushamblett", instagram: "marcushamblett" }) },
+                        { name: "Charo", role: "Vocals on 'Say What You Mean'", releases: ["wander"],
+                          note: "Alphabets Heaven remixed 'What Would You Know'",
+                          links: links({ soundcloud: "charomusic", instagram: "charomusic" }) },
+                        { name: "Memotone", role: "Cello", releases: ["subtitles"],
+                          links: links({ soundcloud: "memotone", bandcamp: "memotone" }) },
+                        { name: "Emma Gatrill", role: "Vocals on 'Heart'", releases: ["stories"],
+                          links: links({ soundcloud: "emmagatrill", bandcamp: "emmagatrill", instagram: "emmagatrill", website: "https://www.emmagatrill.com/" }) },
+                        { name: "Segilola", role: "Vocals on 'Atomic'", releases: ["wander"],
+                          links: links({ soundcloud: "segilola" }) },
+                        { name: "Fybe:one", role: "On 'Phonetic'", releases: ["siamese"],
+                          links: links({ soundcloud: "fybeone", bandcamp: "fybeone" }) },
+                        { name: "Jo D", role: "On 'Elizabeth'", releases: ["jays"],
+                          links: links({}) },
+                    ],
+                },
+                {
+                    group: "Remixers",
+                    people: [
+                        { name: "Julien Mier", role: "Remix of 'Siamese Burn'", releases: ["siamese"],
+                          note: "Alphabets Heaven remixed 'Je t'écoute'",
+                          links: links({ soundcloud: "julien-mier", bandcamp: "julienmier", instagram: "julienmier" }) },
+                        { name: "The Range", role: "Remix", releases: ["mountainsound"],
+                          links: links({ soundcloud: "therangemusic" }) },
+                        { name: "MONO/POLY", role: "Remix of 'Some Movement'", releases: ["wander"],
+                          links: links({}) },
+                        { name: "Torus", role: "Remix", releases: ["mountainsound"], links: links({}) },
+                        { name: "U", role: "Remix", releases: ["mountainsound"], links: links({}) },
+                        { name: "wAgAwAgA", role: "Remix of 'Arka'", releases: ["boosh"],
+                          links: links({ soundcloud: "wagawaga" }) },
+                    ],
+                },
+                {
+                    group: "Remixed by Alphabets Heaven",
+                    people: [
+                        { name: "Ash Walker & Zeb Samuels", role: "'Lost Cranium'",
+                          links: links({ soundcloud: "ash-walker-music", bandcamp: "ashwalker", instagram: "ashwalkermusic" }) },
+                        { name: "Suplington", role: "'Escapism'",
+                          links: links({ soundcloud: "suplington", bandcamp: "suplington" }) },
+                        { name: "M.A BEAT!", role: "'Idols'",
+                          links: links({ soundcloud: "m-a-beat" }) },
+                        { name: "YGT", role: "'Cup of Smoke'", links: links({}) },
+                        { name: "Flamingods", role: "'Jungle Birds'",
+                          links: links({ soundcloud: "flamingodsmusic", bandcamp: "flamingods", instagram: "flamingodsmusic" }) },
+                        { name: "Gazelle Twin", role: "'Obelisk'",
+                          links: links({ bandcamp: "gazelletwin", instagram: "gazelletwin", website: "https://www.gazelletwin.com/" }) },
+                        { name: "Hot 8 Brass Band", role: "'Can't Nobody Get Down'",
+                          links: links({ bandcamp: "hot8brassband" }) },
+                        { name: "Ard Bit", role: "Yelleen EP",
+                          links: links({ bandcamp: "ardbit" }) },
+                    ],
+                },
+                {
+                    group: "Studio & Art",
+                    people: [
+                        { name: "Aneek Thapar", role: "Mixing & mastering", releases: ["eis"], links: links({}) },
+                        { name: "Taz Mattar", role: "Mastering", links: links({}) },
+                        { name: "Jeremy Cox", role: "Mastering", releases: ["stories"], links: links({}) },
+                        { name: "Sophie Koko Gate", role: "Artwork", releases: ["wander"],
+                          links: links({ instagram: "sophiekoko", website: "https://sophiekokogate.com/" }) },
+                        { name: "Raimund Wong", role: "Artwork", releases: ["stories"], links: links({}) },
+                    ],
+                },
+            ];
+
+            // Labels: same shape as COLLABORATORS.
+            const LABELS = [
+                {
+                    group: "Releases",
+                    people: [
+                        { name: "WotNot Music", releases: ["egs", "eis", "cielo", "lifestyle", "stories", "wander"],
+                          links: links({ soundcloud: "wotnotmusic", bandcamp: "wotnot", instagram: "wotnotmusic" }) },
+                        { name: "King Deluxe", releases: ["ests", "siamese", "boosh", "jays"],
+                          links: links({ soundcloud: "kingdeluxe", bandcamp: "kingdeluxe" }) },
+                        { name: "rx:tx", releases: ["subtitles"], links: links({}) },
+                        { name: "Cleaning Tapes", releases: ["mountainsound"],
+                          links: links({ soundcloud: "cleaningtapes", bandcamp: "cleaningtapes",
+                                         beatport: "https://www.beatport.com/release/mountainsound/1456433" }) },
+                    ],
+                },
+                {
+                    group: "Remixes",
+                    people: [
+                        { name: "Tru Thoughts", role: "Hot 8 Brass Band, 'Can't Nobody Get Down' (Shapes: Mountains)",
+                          links: links({ soundcloud: "tru-thoughts", bandcamp: "tru-thoughts", instagram: "tru_thoughts", website: "https://tru-thoughts.co.uk/" }) },
+                        { name: "Soundway Records", role: "Flamingods, 'Jungle Birds' (Remixes)",
+                          links: links({ bandcamp: "soundwayrecords", instagram: "soundwayrecords", website: "https://www.soundwayrecords.com/",
+                                         release: "https://soundwayrecords.com/release/155925-flamingods-jungle-birds-remixes" }) },
+                        { name: "Wax:On Records", role: "", // TODO: which remix + links
+                          links: links({}) },
+                        { name: "Anti-Ghost Moon Ray", role: "Gazelle Twin, 'Obelisk' (The Entire City Remixed)",
+                          links: links({ bandcamp: "antighostmoonray", instagram: "antighostmoonray" }) },
+                    ],
+                },
+            ];
+
+            const LINK_LABELS = {
+                website: "Website",
+                bandcamp: "Bandcamp",
+                soundcloud: "SoundCloud",
+                instagram: "Instagram",
+                spotify: "Spotify",
+                youtube: "YouTube",
+                beatport: "Beatport",
+                release: "Release",
+            };
+
+            const el = (tag, cls, text) => {
+                const n = document.createElement(tag);
+                if (cls) n.className = cls;
+                if (text) n.textContent = text;
+                return n;
+            };
+
+            const render = (root, groups) => {
+            for (const { group, people } of groups) {
+                const g = el("div", "collab-group");
+                g.append(el("h3", "collab-group-title", group));
+                const grid = el("div", "collab-grid");
+
+                for (const p of people) {
+                    const card = el("div", "collab-card");
+                    card.append(el("div", "collab-name", p.name));
+                    if (p.role) card.append(el("div", "collab-role", p.role));
+
+                    if (p.releases?.length) {
+                        const r = el("div", "collab-releases", "Appears on ");
+                        p.releases.forEach((key, i) => {
+                            const [title, href] = RELEASES[key];
+                            const a = el("a", null, title);
+                            a.href = href;
+                            if (i) r.append(", ");
+                            r.append(a);
+                        });
+                        card.append(r);
+                    }
+
+                    if (p.note) card.append(el("div", "collab-releases", p.note));
+
+                    const linkList = Object.entries(p.links || {}).filter(
+                        ([, url]) => url,
+                    );
+                    if (linkList.length) {
+                        const row = el("div", "collab-links");
+                        for (const [kind, url] of linkList) {
+                            const a = el("a", null, LINK_LABELS[kind] || kind);
+                            a.href = url;
+                            a.target = "_blank";
+                            a.rel = "noopener";
+                            row.append(a);
+                        }
+                        card.append(row);
+                    }
+
+                    grid.append(card);
+                }
+                g.append(grid);
+                root.append(g);
+            }
+            };
+            render(document.getElementById("collaborators"), COLLABORATORS);
+            render(document.getElementById("labels"), LABELS);
+        </script>
+    </body>
+</html>
