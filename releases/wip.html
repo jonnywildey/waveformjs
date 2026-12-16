@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="favicon.ico" />
+        <title>Alphabets Heaven</title>
+        <link href="style/navbar.css" rel="stylesheet" />
+        <link href="style/alphabets.css" rel="stylesheet" />
+        <link href="style/waveformjs.css" rel="stylesheet" />
+
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="referrer" content="no-referrer" />
+
+        <style>
+            :root {
+                --panel-rgb: 10, 10, 16;
+                --accent: #888888;
+                --accent-rgb: 136, 136, 136;
+                --bg-overlay: rgba(0, 0, 0, 0.8);
+            }
+            .content-container {
+                background: #0c0c14;
+                background-attachment: fixed;
+            }
+            .wip-missing {
+                color: rgba(255, 255, 255, 0.5);
+                text-align: center;
+                padding: 120px 32px;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                font-size: 0.85em;
+            }
+        </style>
+
+        <script>
+            // Unlisted work-in-progress player.
+            // wip.html?code=<code> loads everything (config, audio, artwork,
+            // waveforms) from R2 under wip/<code>/. Nothing about a WIP release
+            // lives in this repo. See README → "Work-in-progress releases".
+            const WIP_ROOT =
+                "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/wip/";
+
+            const domReady = new Promise((r) =>
+                document.addEventListener("DOMContentLoaded", r),
+            );
+
+            window.albumConfigPromise = (async () => {
+                const code = new URLSearchParams(location.search).get("code");
+                if (!code || !/^[A-Za-z0-9_-]+$/.test(code)) return null;
+                const base = WIP_ROOT + code + "/";
+                const res = await fetch(base + "config.json", {
+                    cache: "no-cache",
+                });
+                if (!res.ok) return null;
+                const config = await res.json();
+
+                // Relative paths in config.json resolve against the WIP folder.
+                // Plain concatenation, not new URL(): player.js encodeURI()s
+                // track URLs itself, so they must stay unencoded here.
+                const abs = (p) =>
+                    !p || /^[a-z]+:/i.test(p) ? p : base + p;
+                config.assetBase = base;
+                config.artwork = abs(config.artwork);
+                config.background = abs(config.background);
+                config.tracks.forEach((t) => {
+                    t.url = abs(t.url);
+                    t.artwork = abs(t.artwork);
+                });
+                (config.links || []).forEach((l) => (l.url = abs(l.url)));
+
+                return config;
+            })()
+                .catch(() => null)
+                .then(async (config) => {
+                    await domReady;
+                    if (!config) {
+                        document.querySelector(".page-layout").outerHTML =
+                            '<div class="wip-missing">Nothing here</div>';
+                        return null;
+                    }
+                    if (config.title) {
+                        document.title = `${config.artist || "Alphabets Heaven"} — ${config.title}`;
+                    }
+                    const root = document.documentElement.style;
+                    const theme = config.theme || {};
+                    if (theme.accent) root.setProperty("--accent", theme.accent);
+                    if (theme.accentRgb) root.setProperty("--accent-rgb", theme.accentRgb);
+                    if (theme.panelRgb) root.setProperty("--panel-rgb", theme.panelRgb);
+                    if (theme.bgOverlay) root.setProperty("--bg-overlay", theme.bgOverlay);
+                    const bg = config.background;
+                    if (bg) {
+                        document.querySelector(".content-container").style.background =
+                            `linear-gradient(var(--bg-overlay), var(--bg-overlay)), url("${bg}") no-repeat center / cover fixed`;
+                    }
+                    return config;
+                });
+        </script>
+    </head>
+
+    <body>
+        <div class="content-container">
+            <nav class="navbar navbar-static-top">
+                <div class="navbar-collapse">
+                    <ul class="nav navbar-nav">
+                        <li><a href="index.html">Alphabets Heaven</a></li>
+                    </ul>
+                    <div class="nav-social">
+                        <a
+                            href="http://www.soundcloud.com/alphabetsheaven"
+                            target="_blank"
+                            rel="noopener"
+                            ><img src="images/social/sc2.png" alt="SoundCloud"
+                        /></a>
+                        <a
+                            href="https://alphabetsheaven.bandcamp.com/"
+                            target="_blank"
+                            rel="noopener"
+                            ><img
+                                src="images/social/bandcamp.png"
+                                alt="Bandcamp"
+                        /></a>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="page-layout">
+                <div class="artwork-column">
+                    <img
+                        class="album-artwork"
+                        id="album-artwork"
+                        src=""
+                        alt=""
+                    />
+                    <div class="artwork-links" id="artwork-links"></div>
+                    <div class="album-credits" id="release-credits"></div>
+                    <details class="fx-section">
+                        <summary>FX</summary>
+                        <div class="fx-controls-wrap">
+                            <div class="fx-controls">
+                                <label for="volume">Volume</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    id="volume"
+                                    step="0.01"
+                                    value="1"
+                                />
+                                <label for="filter">Filter</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    id="filter"
+                                    step="0.01"
+                                    value="1"
+                                />
+                                <label for="delay-send">Delay</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="0.7"
+                                    id="delay-send"
+                                    step="0.01"
+                                    value="0"
+                                />
+                                <label for="delay-time">Delay Time</label>
+                                <input
+                                    type="range"
+                                    min="0.1"
+                                    max="1.2"
+                                    id="delay-time"
+                                    step="0.01"
+                                    value="0.35"
+                                />
+                                <label for="delay-feedback">Feedback</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="0.7"
+                                    id="delay-feedback"
+                                    step="0.01"
+                                    value="0.4"
+                                />
+                                <label for="speed">Speed</label>
+                                <input
+                                    type="range"
+                                    min="-1"
+                                    max="1"
+                                    id="speed"
+                                    step="0.01"
+                                    value="0"
+                                />
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="player-column">
+                    <div class="player-header" id="player-header"></div>
+                    <div class="player-backdrop">
+                        <img
+                            class="vinyl-label"
+                            id="vinyl-label"
+                            src=""
+                            alt=""
+                        />
+                        <div class="track-player" id="long"></div>
+                    </div>
+                    <div class="track-below">
+                        <h3 class="track-title"></h3>
+                        <div class="track-time" id="track-time"></div>
+                    </div>
+                </div>
+
+                <aside class="track-list" id="track-list"></aside>
+            </div>
+
+            <div class="artwork-lightbox" id="artwork-lightbox" hidden>
+                <img
+                    class="artwork-lightbox-img"
+                    id="artwork-lightbox-img"
+                    src=""
+                    alt=""
+                />
+            </div>
+        </div>
+
+        <script src="player.js"></script>
+    </body>
+</html>

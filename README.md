@@ -174,6 +174,30 @@ Add a card to `releases/index.html` inside the `.releases-grid` div:
 
 ---
 
+## Work-in-progress releases
+
+Unlisted releases to share with a link, e.g. `wip.html?code=k7f3qXa2`. Nothing about them is committed: the audio, artwork, waveforms and `config.json` live in the gitignored `wip/<code>/` folder locally and in `r2:alphabetsheaven/wip/<code>/`. `releases/wip.html` is a generic loader that fetches `config.json` from R2 using the code in the URL. A missing or wrong code shows "Nothing here".
+
+```bash
+node wip.js new "/path/to/audio/My Demo"   # creates wip/<random-code>/ + config.json skeleton
+# edit wip/<code>/config.json: title, theme colours, track titles/order
+node wip.js sync <code>                    # regenerate waveforms + upload to R2, prints the link
+node wip.js remove <code>                  # delete from R2 (link stops working)
+```
+
+To replace a mix, drop the new MP3 into `wip/<code>/` (same filename, or update `config.json`) and run `sync` again. Set `SITE_URL=https://…` to print full links.
+
+`config.json` uses the same fields as `albumConfig`, with paths relative to the WIP folder, plus:
+
+| Field | Description |
+|---|---|
+| `background` | Background image (`new` makes `artworkback.jpg` with `add-vignette.js`) |
+| `theme` | `{ accent, accentRgb, panelRgb, bgOverlay }`, the same values as the CSS custom properties on a release page |
+
+**How private is it?** The page has `noindex` and isn't linked anywhere, and R2 public buckets can't be browsed as a file list, so a WIP is only reachable by someone who has the code. That's the same level as an unlisted video: anyone with the link can forward it.
+
+---
+
 ## Reference
 
 ### albumConfig fields
@@ -187,7 +211,7 @@ Add a card to `releases/index.html` inside the `.releases-grid` div:
 | `credits` | no | Array of strings shown below the artwork |
 | `artwork` | yes | Path to the main album image — used as artwork panel and vinyl sticker |
 | `links` | no | Array of link objects (see below) shown under the artwork panel |
-| `tracks[].id` | yes | Unique slug — used in `?id=` URL param to deep-link a track |
+| `tracks[].id` | yes | Unique slug — used in `?id=` URL param to deep-link a track (`?track=3` also works, numbered from 1) |
 | `tracks[].url` | yes | Full R2 URL to the MP3 |
 | `tracks[].svgId` | yes | `<slug>/<generated-name>.mp3` — must match `generate-batch.js` output exactly |
 | `tracks[].title` | yes | Display name |
