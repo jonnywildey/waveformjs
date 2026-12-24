@@ -205,6 +205,7 @@ To replace a mix, drop the new MP3 into `wip/<code>/` (same filename, or update 
 - **Projects** group tracks. Artwork on a project (or on one track, which wins) sets the page background and colours, picked from the image and adjustable under "Colours".
 - **Mixes** each have their own notes, tempo, up to 8 stems (mute/solo, optional "placeholder" / "yours to write" labels), section markers with loops, and comments pinned to a moment.
 - **Tracks** can be renamed (with a name history) but not deleted.
+- **To-dos** are one list per track.
 - **Lyrics** keep earlier versions. **Files** can be any size.
 
 It runs locally with the commands below. To put it online with Cloudflare, follow [projects/GO-LIVE.md](projects/GO-LIVE.md).

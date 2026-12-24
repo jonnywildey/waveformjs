@@ -65,12 +65,10 @@ button, select, input, textarea {
 button { cursor: pointer; font-size: 0.88rem; min-height: 40px; padding: 7px 12px; }
 .icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon.filled { fill: currentColor; stroke: none; }
-button:hover { border-color: var(--dim); }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 button.primary, button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.quiet { background: none; border-color: transparent; color: var(--dim); padding: 8px; }
-button.quiet:hover { color: var(--text); }
 input:not([type="range"]) { flex: 1 1 180px; min-width: 0; }
 textarea { width: 100%; }
 #play { width: 68px; height: 68px; padding: 0; border-radius: 50%; font-size: 1.5rem; transition: transform 0.12s; }
@@ -86,11 +84,14 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: inh
 .art:has(img) { border: 0; }
 #crumb { text-decoration: none; }
 #crumb:hover { text-decoration: underline; }
-#notes { margin-bottom: 18px; }
+/* Notes beside comments, right under the player */
+#about-mix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; margin-top: 18px; }
+#about-mix > section { margin-top: 0; }
+#about-mix .heading { min-height: 48px; }
 #notes p, .stem-note, .item p.dim { font-size: 0.85rem; line-height: 1.45; }
 #notes p { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; overflow: hidden; }
 #notes.open p { display: block; }
-#notes .row { gap: 16px; margin-top: 4px; font-size: 0.85rem; }
+#more-notes { margin-top: 8px; }
 #no-mix { text-align: center; padding: 24px 0; }
 #no-mix button { margin-top: 12px; }
 
@@ -127,11 +128,10 @@ canvas { display: block; width: 100%; height: 100%; }
 #loop-hint { position: absolute; top: 6px; }
 #bubble-row { position: relative; height: 34px; margin-bottom: 6px; } /* fixed, so nothing jumps */
 #bubble { position: absolute; visibility: hidden; max-width: min(100%, 460px); padding: 4px 10px; border-radius: 6px; background: var(--field); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#comments { margin-top: 14px; }
-#say .row { margin-bottom: 10px; }
-#react { margin: 0 !important; }
-#react button { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 1.4rem; transition: transform 0.12s; }
-#react button:hover:enabled { transform: scale(1.15) rotate(-6deg); }
+#thread { margin-top: 18px; }
+#thread:not(:has(.comment, .reaction-chip)) { display: none; }
+#reactions:not(:empty) { margin-bottom: 16px; }
+#love { width: 40px; padding: 0; border-radius: 50%; font-size: 1rem; }
 .reaction-chip { display: inline-flex; border-radius: 99px; background: var(--field); font-size: 0.88rem; }
 .reaction-chip button { background: none; border: 0; min-height: 36px; padding: 4px 6px 4px 12px; border-radius: 99px; }
 .reaction-chip button + button { padding: 4px 12px 4px 4px; color: var(--dim); }
@@ -142,6 +142,11 @@ canvas { display: block; width: 100%; height: 100%; }
 .comment { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .item p { white-space: pre-wrap; }
 .item.done p { text-decoration: line-through; opacity: 0.55; }
+.todo { display: flex; gap: 10px; align-items: flex-start; }
+.todo label { display: flex; gap: 12px; padding: 6px 0; cursor: pointer; }
+.todo label > div { min-width: 0; line-height: 1.35; }
+.todo input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+#new-todo { margin-top: 12px; }
 .item.flash { background: var(--field); }
 .track-card { display: flex; gap: 12px; align-items: center; background: var(--field); border-radius: 8px; padding: 12px 14px; margin-top: 8px; text-decoration: none; overflow-wrap: anywhere; }
 .track-card img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; }
@@ -191,8 +196,27 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 
 #lyrics { min-height: 260px; resize: vertical; line-height: 1.6; field-sizing: content; }
 
-#composer { align-items: flex-start; }
-#composer-text { flex: 1 1 180px; width: auto; min-width: 0; resize: vertical; }
+/* One box: the text on top, its time and the button underneath */
+#composer { border: 1px solid var(--line); border-radius: 14px; background: var(--field); }
+#composer:focus-within { border-color: var(--accent); }
+#composer .row { padding: 6px 8px; }
+#composer-text { display: block; border: 0; background: none; outline: none; resize: vertical; padding: 12px 14px 4px; }
+#composer-time::before { content: "At "; }
+
+/* Hover, only with a mouse: on touch screens it would stick after a tap */
+@media (hover: hover) {
+    button { transition: box-shadow 0.12s, border-color 0.12s, transform 0.12s; }
+    button:hover:enabled { border-color: var(--dim); box-shadow: inset 0 0 0 99px rgba(255, 255, 255, 0.12); }
+    button.primary:hover:enabled, button.on:hover:enabled { border-color: #fff; box-shadow: inset 0 0 0 99px rgba(255, 255, 255, 0.22); }
+    button.quiet:hover { color: var(--text); }
+    button.link:hover:enabled { box-shadow: none; color: var(--accent); }
+    .art:hover img { filter: brightness(1.15); }
+    input:hover, select:hover, textarea:hover, #composer:not(:focus-within):hover { border-color: var(--dim); }
+    input[type="range"]:hover { filter: brightness(1.2); }
+    summary:hover, .top a:hover { color: var(--accent); }
+    .menu summary:hover { color: inherit; }
+    .todo label:hover input { outline: 2px solid var(--accent); outline-offset: 1px; }
+}
 
 /* Dialog, uploads, toast */
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; width: min(520px, calc(100vw - 32px)); max-height: 85vh; padding: 20px; }
@@ -211,12 +235,15 @@ dialog .actions { justify-content: flex-end; margin-top: 18px; }
 #toast button { margin-left: 10px; }
 
 @media (min-width: 761px) {
-    #composer-text { min-height: 120px; }
+    #composer-text { min-height: 100px; }
     dialog:has(textarea) { width: min(820px, calc(100vw - 32px)); }
     dialog textarea { min-height: 340px; }
 }
 @media (max-width: 760px) {
     main { padding: 14px 12px 140px; }
+    #about-mix { grid-template-columns: minmax(0, 1fr); }
+    #notes p { -webkit-line-clamp: 5; }
+    #transport .spacer { display: none; }
     .head { gap: 14px; }
     .art { width: 96px; height: 96px; }
     .section { padding: 0 4px; font-size: 0.75rem; }
