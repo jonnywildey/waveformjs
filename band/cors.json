@@ -2,7 +2,7 @@
   "rules": [
     {
       "allowed": {
-        "origins": ["https://YOUR-SITE"],
+        "origins": ["https://www.alphabetsheaven.com", "https://alphabetsheaven.com"],
         "methods": ["GET", "HEAD", "PUT"],
         "headers": ["*"]
       },

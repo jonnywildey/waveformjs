@@ -12,13 +12,10 @@ Wrangler is pinned because newer versions need Node 22.
 
 Leave public access **off**. Don't reuse `alphabetsheaven`, which anyone can read.
 
-## 2. Your site's address
+## 2. Let the site use the bucket
 
-Replace `https://YOUR-SITE` in `band/wrangler.toml` and `band/cors.json` with the address
-the site is served from. No path and no slash at the end: for
-`https://name.github.io/waveformjs/`, it's `https://name.github.io`.
-
-Then let browsers on that address use the bucket:
+`band/wrangler.toml` and `band/cors.json` already allow `www.alphabetsheaven.com` (and the
+address without `www.`, which redirects there). If the site ever moves, change both.
 
 ```bash
 npx wrangler@4.86.0 r2 bucket cors set band-room --file band/cors.json
@@ -56,7 +53,7 @@ rclone config create bandroom s3 provider=Cloudflare region=auto no_check_bucket
 ## 6. Try it, then copy the real band
 
 ```bash
-export SITE_URL=https://…                    # the folder band.html is in
+export SITE_URL=https://www.alphabetsheaven.com
 node band/cli.mjs new "Test" --online        # prints a link: upload, play and comment, also on a phone
 node band/cli.mjs list                       # find the band's id
 node band/cli.mjs publish <band-id>          # copies it up; the code in its link stays the same
