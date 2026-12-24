@@ -1,4 +1,4 @@
-// node --test band/r2.test.mjs — the hosted pieces, against rclone acting as R2.
+// node --test projects/r2.test.mjs — the hosted pieces, against rclone acting as R2.
 // rclone checks the signatures itself. Needs rclone; touches nothing online.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ import worker from "./worker.mjs";
 const skip = spawnSync("rclone", ["version"]).status !== 0 && "rclone isn't installed";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "band-r2-"));
-const root = path.join(dir, "band-room");
+const root = path.join(dir, "projects");
 fs.mkdirSync(root);
 const port = await new Promise((resolve) => {
   const s = net.createServer().listen(0, () => {
@@ -73,9 +73,9 @@ const bucket = {
     };
   },
 };
-const storage = createR2Storage(bucket, { endpoint, bucketName: "band-room", ...keys });
+const storage = createR2Storage(bucket, { endpoint, bucketName: "projects", ...keys });
 const env = {
-  BUCKET: bucket, BUCKET_NAME: "band-room", R2_ENDPOINT: endpoint, R2_ACCOUNT_ID: "x",
+  BUCKET: bucket, BUCKET_NAME: "projects", R2_ENDPOINT: endpoint, R2_ACCOUNT_ID: "x",
   R2_ACCESS_KEY_ID: keys.accessKeyId, R2_SECRET_ACCESS_KEY: keys.secretAccessKey,
   SITE_ORIGINS: "https://site.example, https://other.example", MAX_BAND_GB: String(20 / 1024), // 20 MB
 };
@@ -177,7 +177,7 @@ test("publish copies a band once, and online bands can be managed", { skip }, as
     });
   const first = await cli("publish", mine.id);
   assert.equal(first.status, 0, first.out);
-  assert.ok(first.out.includes(`https://site.example/band.html#${mine.code}`));
+  assert.ok(first.out.includes(`https://site.example/projects.html#${mine.code}`));
   assert.equal(fs.readFileSync(file(`bands/${mine.id}/tracks/t1/files/f1`), "utf8"), "bytes");
   assert.equal((await call("band", null, { code: mine.code })).name, "From Mac");
   const second = await cli("publish", mine.id);

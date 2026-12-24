@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// band/cli.mjs — manage bands
+// projects/cli.mjs — manage bands
 //
-//   node band/cli.mjs list
-//   node band/cli.mjs new "Band Name"
-//   node band/cli.mjs rename <band-id> "New Name"
-//   node band/cli.mjs reset-link <band-id>    new secret link, old one stops working
-//   node band/cli.mjs publish <band-id>       copy a band from this computer to the online one
+//   node projects/cli.mjs list
+//   node projects/cli.mjs new "Band Name"
+//   node projects/cli.mjs rename <band-id> "New Name"
+//   node projects/cli.mjs reset-link <band-id>    new secret link, old one stops working
+//   node projects/cli.mjs publish <band-id>       copy a band from this computer to the online one
 //
 // Add --online to the first four to manage the online bands. SITE_URL=https://… prints full links.
 
@@ -17,13 +17,13 @@ import { createFsStorage } from "./fs-storage.mjs";
 import { createRcloneStorage, rclone, REMOTE } from "./rclone-storage.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const DATA = process.env.BAND_DATA || path.join(here, "..", "band-data");
+const DATA = process.env.BAND_DATA || path.join(here, "..", "projects-data");
 const args = process.argv.slice(2);
 const online = args.includes("--online");
 const [command, arg, name] = args.filter((a) => a !== "--online");
 const local = () => createFsStorage(DATA);
 const site = (process.env.SITE_URL || "").replace(/\/?$/, process.env.SITE_URL ? "/" : "");
-const show = (b) => console.log(`${b.name}  (id ${b.id})\n  ${site}band.html#${b.code}`);
+const show = (b) => console.log(`${b.name}  (id ${b.id})\n  ${site}projects.html#${b.code}`);
 
 async function publish(id) {
   const band = (await listBands(local())).find((b) => b.id === id);
@@ -57,7 +57,7 @@ try {
   else if (command === "publish" && arg) await publish(arg);
   else
     throw new Error(
-      'Usage: node band/cli.mjs list | new "Band Name" | rename <band-id> "New Name" | reset-link <band-id>  [--online]\n       node band/cli.mjs publish <band-id>',
+      'Usage: node projects/cli.mjs list | new "Band Name" | rename <band-id> "New Name" | reset-link <band-id>  [--online]\n       node projects/cli.mjs publish <band-id>',
     );
 } catch (err) {
   console.error(err.message);

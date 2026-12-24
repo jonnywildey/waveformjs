@@ -1,4 +1,5 @@
-# Settings for the hosted band room API. Steps are in GO-LIVE.md.
+# Settings for the hosted projects API. Steps are in GO-LIVE.md.
+# The Worker keeps its first name: renaming it would change its address
 name = "band-room"
 main = "worker.mjs"
 compatibility_date = "2026-04-01"
@@ -6,7 +7,7 @@ workers_dev = true
 preview_urls = false
 
 [vars]
-# Where band.html is served from: no path and no slash at the end. Commas between several.
+# Where projects.html is served from: no path and no slash at the end. Commas between several.
 SITE_ORIGINS = "https://www.alphabetsheaven.com, https://alphabetsheaven.com"
 BUCKET_NAME = "projects"
 # Uploads are refused once a band has this much stored, deleted files included

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// band/format-audio.mjs — turn a folder of bounced stems into upload-ready MP3s.
+// projects/format-audio.mjs — turn a folder of bounced stems into upload-ready MP3s.
 //
-//   node band/format-audio.mjs "/path/to/stems" [bitrate, default 192k]
+//   node projects/format-audio.mjs "/path/to/stems" [bitrate, default 192k]
 //
 // Writes to <folder>/band-ready/ and leaves the originals alone. Every file gets
 // the same format, and shorter ones get silence at the END so all lengths match.
@@ -17,7 +17,7 @@ const run = promisify(execFile);
 
 const [dir, bitrate = "192k"] = process.argv.slice(2);
 if (!dir || !fs.existsSync(dir)) {
-  console.error('Usage: node band/format-audio.mjs "/path/to/stems" [bitrate]');
+  console.error('Usage: node projects/format-audio.mjs "/path/to/stems" [bitrate]');
   process.exit(1);
 }
 

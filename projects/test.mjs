@@ -1,4 +1,4 @@
-// node --test band/test.mjs
+// node --test projects/test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

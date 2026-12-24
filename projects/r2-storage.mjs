@@ -1,4 +1,4 @@
-// band/r2-storage.mjs — the storage interface from api.mjs on Cloudflare R2.
+// projects/r2-storage.mjs — the storage interface from api.mjs on Cloudflare R2.
 //
 // The JSON goes through the Worker's R2 binding (`bucket`). File bytes never pass
 // through the Worker: browsers use signed URLs to R2's S3 address, made here.

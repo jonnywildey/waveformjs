@@ -1,4 +1,4 @@
-// band/worker.mjs — runs the band room API on Cloudflare. See band/GO-LIVE.md.
+// projects/worker.mjs — runs the projects API on Cloudflare. See projects/GO-LIVE.md.
 import { createApi } from "./api.mjs";
 import { createR2Storage } from "./r2-storage.mjs";
 
@@ -34,7 +34,7 @@ export default {
       response = await answer(request, env);
     } catch (err) {
       console.error(err);
-      response = Response.json({ error: "The band room isn't set up properly yet" }, { status: 500 });
+      response = Response.json({ error: "Projects aren't set up properly yet" }, { status: 500 });
     }
     // The page is on another domain, so browsers need to be told it's allowed
     const headers = new Headers(response.headers);

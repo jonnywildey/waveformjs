@@ -1,4 +1,4 @@
-// band/rclone-storage.mjs — manages the online bucket from this computer, with rclone.
+// projects/rclone-storage.mjs — manages the online bucket from this computer, with rclone.
 // Only what cli.mjs needs. No protection against two people doing it at once.
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// band/server.mjs — run the band room locally. No dependencies, Node 18+.
+// projects/server.mjs — run the projects page locally. No dependencies, Node 18+.
 //
-//   node band/server.mjs            http://localhost:8090 (PORT=… to change)
+//   node projects/server.mjs            http://localhost:8090 (PORT=… to change)
 //
 // Serves releases/, the API, and a local stand-in for R2. Everything is saved in
-// the gitignored band-data/ folder. A "Test Band" is made on the first run.
+// the gitignored projects-data/ folder. A "Test Band" is made on the first run.
 
 import http from "node:http";
 import fs from "node:fs";
@@ -30,7 +30,7 @@ const TYPES = {
   ".ico": "image/x-icon",
 };
 
-const storage = createFsStorage(process.env.BAND_DATA || path.join(ROOT, "band-data"));
+const storage = createFsStorage(process.env.BAND_DATA || path.join(ROOT, "projects-data"));
 const api = createApi(storage);
 
 async function serveApi(req, res) {
@@ -84,8 +84,8 @@ server.listen(PORT, async () => {
     .find((i) => i.family === "IPv4" && !i.internal);
   for (const band of await listBands(storage)) {
     console.log(`\n${band.name}`);
-    console.log(`  here:   http://localhost:${PORT}/band.html#${band.code}`);
-    if (lan) console.log(`  phone:  http://${lan.address}:${PORT}/band.html#${band.code}`);
+    console.log(`  here:   http://localhost:${PORT}/projects.html#${band.code}`);
+    if (lan) console.log(`  phone:  http://${lan.address}:${PORT}/projects.html#${band.code}`);
   }
   console.log("\nCtrl+C to stop");
 });

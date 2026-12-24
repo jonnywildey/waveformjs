@@ -1,10 +1,10 @@
-// band.js — shared band workspace (band.html). Vanilla JS, no build step.
-// Talks to the API in band/api.mjs; file bytes go straight to signed URLs.
+// projects.js — shared band workspace (projects.html). Vanilla JS, no build step.
+// Talks to the API in projects/api.mjs; file bytes go straight to signed URLs.
 "use strict";
 
 // The local server (which always has a port) has its own API; the live site uses the
-// address in band.html
-const API = location.port ? "/api/" : document.querySelector("meta[name=band-api]").content;
+// address in projects.html
+const API = location.port ? "/api/" : document.querySelector("meta[name=projects-api]").content;
 const POLL_MS = 15000;
 const PEAKS = 600;
 const MAX_STEMS = 8;
@@ -63,7 +63,7 @@ function icon(name, colour) {
 const reactionIcon = (emoji) => (REACTIONS[emoji] ? icon(REACTIONS[emoji][0], REACTIONS[emoji][2]) : emoji);
 // Bright enough for dark text on them, and to stand out on dark panels
 const COLOURS = ["#ff9b71", "#ffd166", "#7ee0a1", "#6fd3ff", "#c3a6ff", "#ff8fc0", "#b8e986", "#f5b7ff"];
-// A comment that's just an emoji (band/api.mjs has the same rule)
+// A comment that's just an emoji (projects/api.mjs has the same rule)
 const isReaction = (c) => c.text.length <= 8 && /\p{Extended_Pictographic}/u.test(c.text) && !/[\p{L}\p{N}]/u.test(c.text);
 const isPhone = matchMedia("(pointer: coarse)").matches;
 

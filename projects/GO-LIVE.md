@@ -1,4 +1,4 @@
-# Putting the band room online
+# Putting the projects page online
 
 The page is served with the rest of the site. The API runs as a Cloudflare Worker, and
 everything is saved in a private R2 bucket. Run the commands from the repo folder.
@@ -14,11 +14,11 @@ Leave public access **off**. Don't reuse `alphabetsheaven`, which anyone can rea
 
 ## 2. Let the site use the bucket
 
-`band/wrangler.toml` and `band/cors.json` already allow `www.alphabetsheaven.com` (and the
+`projects/wrangler.toml` and `projects/cors.json` already allow `www.alphabetsheaven.com` (and the
 address without `www.`, which redirects there). If the site ever moves, change both.
 
 ```bash
-npx wrangler@4.86.0 r2 bucket cors set projects --file band/cors.json
+npx wrangler@4.86.0 r2 bucket cors set projects --file projects/cors.json
 ```
 
 Or paste this in the dashboard, under the bucket's **Settings → CORS Policy**:
@@ -56,14 +56,14 @@ the Access Key ID, the Secret Access Key and an address that starts with your ac
 ## 4. Worker
 
 ```bash
-npx wrangler@4.86.0 deploy -c band/wrangler.toml
-npx wrangler@4.86.0 secret put R2_ACCOUNT_ID -c band/wrangler.toml
-npx wrangler@4.86.0 secret put R2_ACCESS_KEY_ID -c band/wrangler.toml
-npx wrangler@4.86.0 secret put R2_SECRET_ACCESS_KEY -c band/wrangler.toml
+npx wrangler@4.86.0 deploy -c projects/wrangler.toml
+npx wrangler@4.86.0 secret put R2_ACCOUNT_ID -c projects/wrangler.toml
+npx wrangler@4.86.0 secret put R2_ACCESS_KEY_ID -c projects/wrangler.toml
+npx wrangler@4.86.0 secret put R2_SECRET_ACCESS_KEY -c projects/wrangler.toml
 ```
 
-`deploy` prints the Worker's address. Put it in the `band-api` line near the top of
-`releases/band.html`, with `/api/` at the end. Commit, then deploy the site as usual.
+`deploy` prints the Worker's address. Put it in the `projects-api` line near the top of
+`releases/projects.html`, with `/api/` at the end. Commit, then deploy the site as usual.
 
 ## 5. Let this computer manage online bands
 
@@ -80,9 +80,9 @@ rclone config create bandroom s3 provider=Cloudflare region=auto no_check_bucket
 
 ```bash
 export SITE_URL=https://www.alphabetsheaven.com/releases
-node band/cli.mjs new "Test" --online        # prints a link: upload, play and comment, also on a phone
-node band/cli.mjs list                       # find the band's id
-node band/cli.mjs publish <band-id>          # copies it up; the code in its link stays the same
+node projects/cli.mjs new "Test" --online        # prints a link: upload, play and comment, also on a phone
+node projects/cli.mjs list                       # find the band's id
+node projects/cli.mjs publish <band-id>          # copies it up; the code in its link stays the same
 ```
 
 After publishing, only use the online link. Changes on this computer don't sync, and
@@ -90,10 +90,10 @@ After publishing, only use the online link. Changes on this computer don't sync,
 
 ## Afterwards
 
-- **Backup:** `rclone copy bandroom:projects ~/band-room-backup`
-- **Link leaked?** `node band/cli.mjs reset-link <band-id> --online`
-- **Something's wrong?** `npx wrangler@4.86.0 tail -c band/wrangler.toml` shows errors live.
+- **Backup:** `rclone copy bandroom:projects ~/projects-backup`
+- **Link leaked?** `node projects/cli.mjs reset-link <band-id> --online`
+- **Something's wrong?** `npx wrangler@4.86.0 tail -c projects/wrangler.toml` shows errors live.
 - **Space:** uploads stop at 25 GB per band, deleted files included (`MAX_BAND_GB` in
-  `band/wrangler.toml`, then deploy again).
+  `projects/wrangler.toml`, then deploy again).
 - **Free Worker plan:** a request can read at most 50 things, so a band's front page stops
   loading at roughly 45 tracks and projects together. The paid plan lifts that.

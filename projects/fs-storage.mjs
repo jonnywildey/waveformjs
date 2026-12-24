@@ -1,4 +1,4 @@
-// band/fs-storage.mjs — the storage interface from api.mjs on a local folder.
+// projects/fs-storage.mjs — the storage interface from api.mjs on a local folder.
 //
 // Behaves like R2 where it matters: conditional writes, multipart uploads, and
 // signed URLs that expire (served by handleStorage below, not by the API).

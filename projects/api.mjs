@@ -1,8 +1,8 @@
-// band/api.mjs — the band room API, independent of where it runs.
+// projects/api.mjs — the projects API, independent of where it runs.
 //
 // Takes a standard Request and returns a standard Response, and only touches
-// storage through the small interface below. band/server.mjs runs it locally on
-// top of a folder; band/worker.mjs runs it on Cloudflare on top of R2.
+// storage through the small interface below. projects/server.mjs runs it locally on
+// top of a folder; projects/worker.mjs runs it on Cloudflare on top of R2.
 //
 // Storage interface:
 //   getJson(key)                     → { value, etag } | null
@@ -131,7 +131,7 @@ function pick(type, fields) {
   return out;
 }
 
-// A comment that's just an emoji (releases/band.js has the same rule)
+// A comment that's just an emoji (releases/projects.js has the same rule)
 const isReaction = ({ text: t }) =>
   t.length <= 8 && /\p{Extended_Pictographic}/u.test(t) && !/[\p{L}\p{N}]/u.test(t);
 const live = (items) => items.filter((i) => !i.deletedAt);
