@@ -198,6 +198,41 @@ To replace a mix, drop the new MP3 into `wip/<code>/` (same filename, or update 
 
 ---
 
+## Projects page
+
+`projects.html#<code>` is a shared workspace for a band.
+
+- **Projects** group tracks. Artwork on a project (or on one track, which wins) sets the page background and colours, picked from the image and adjustable under "Colours".
+- **Mixes** each have their own notes, tempo, up to 8 stems (mute/solo, optional "placeholder" / "yours to write" labels), section markers with loops, and comments pinned to a moment.
+- **Tracks** can be renamed (with a name history) but not deleted.
+- **Lyrics** keep earlier versions. **Files** can be any size.
+
+It runs locally with the commands below. To put it online with Cloudflare, follow [projects/GO-LIVE.md](projects/GO-LIVE.md).
+
+```bash
+node projects/server.mjs                       # prints a link for this computer and one for your phone
+node projects/cli.mjs new "Band Name"          # another band, with its own secret link
+node projects/cli.mjs list
+node projects/cli.mjs rename <band-id> "New Name"
+node projects/cli.mjs reset-link <band-id>     # new link, old one stops working
+node projects/format-audio.mjs "/path/to/stems"  # bounced stems → matching MP3s in band-ready/
+node projects/cli.mjs publish <band-id>        # copy a band to the online version (once)
+node --test projects/test.mjs projects/r2.test.mjs # the second needs rclone
+```
+
+Everything is saved in the gitignored `projects-data/` (JSON files plus uploads, no database). Anyone with a band's link can edit it. Deletes are soft: the bytes stay in `projects-data/`.
+
+| File | Role |
+|---|---|
+| `projects/api.mjs` | The API. Standard `Request` → `Response` on a small storage interface, so the Worker reuses it |
+| `projects/worker.mjs`, `r2-storage.mjs`, `wrangler.toml`, `cors.json` | The hosted version: the API on Cloudflare, files in R2 |
+| `projects/cli.mjs`, `rclone-storage.mjs` | Manage bands, here or online |
+| `projects/fs-storage.mjs` | Local storage, including stand-ins for R2's signed URLs and multipart uploads |
+| `projects/server.mjs` | Local server for the site, API and storage |
+| `releases/projects.html`, `projects.js`, `style/projects.css` | The page |
+
+---
+
 ## Reference
 
 ### albumConfig fields

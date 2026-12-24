@@ -25,3 +25,9 @@ releases/images/artwork/*
 
 # work-in-progress releases (uploaded to R2 by wip.js, never committed)
 /wip/
+
+# local projects storage (projects/server.mjs)
+/projects-data/
+
+# local Cloudflare runtime state
+.wrangler/
