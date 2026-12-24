@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="favicon.ico" />
+        <title>Band room</title>
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="referrer" content="no-referrer" />
+        <link href="style/band.css" rel="stylesheet" />
+    </head>
+    <!-- Shared band workspace: band.html#<code>, then /<track id> or /project/<id>.
+         Needs the API in band/ (see README → "Band room"). -->
+    <body>
+        <header class="top">
+            <a id="band-name" href="#"></a>
+            <button id="me" class="quiet" title="Change your name"></button>
+        </header>
+
+        <main id="missing" hidden>Nothing here</main>
+
+        <main id="band-view" hidden>
+            <div id="project-head" class="head" hidden>
+                <button id="project-art" class="art" data-add="artwork" data-drop="artwork" title="Change artwork"></button>
+                <div class="grow">
+                    <h1 id="project-title"></h1>
+                    <div class="row">
+                        <button id="rename-project" class="quiet">Rename</button>
+                        <button id="project-colours" class="quiet">Colours</button>
+                        <button id="delete-project" class="quiet">Delete</button>
+                    </div>
+                </div>
+            </div>
+            <section id="projects-section">
+                <div class="row heading">
+                    <h2>Projects</h2>
+                    <form id="new-project" class="row">
+                        <input name="title" placeholder="New project…" maxlength="200" aria-label="New project title" required />
+                        <button>Create</button>
+                    </form>
+                </div>
+                <div id="projects"></div>
+            </section>
+            <section>
+                <div class="row heading">
+                    <h2 id="tracks-heading"></h2>
+                    <form id="new-track" class="row">
+                        <input name="title" placeholder="New track or idea…" maxlength="200" aria-label="New track title" required />
+                        <button class="primary">Create</button>
+                    </form>
+                </div>
+                <div id="tracks"></div>
+            </section>
+        </main>
+
+        <main id="track-view" hidden>
+            <div class="head">
+                <button id="track-art" class="art" data-add="artwork" data-drop="artwork" title="Set artwork for this track"></button>
+                <div class="grow">
+                    <a id="crumb" class="dim"></a>
+                    <h1 id="title"></h1>
+                    <div class="row">
+                        <button id="rename" class="quiet">Rename or move</button>
+                        <button id="track-colours" class="quiet">Colours</button>
+                    </div>
+                </div>
+            </div>
+
+            <section id="player">
+                <div id="versions" class="row" role="group" aria-label="Mix"></div>
+                <p id="no-mix" class="empty">Nothing to play yet. Add a mix below.</p>
+                <div id="notes">
+                    <p id="notes-text"></p>
+                    <button id="edit-notes" class="quiet">Edit notes</button>
+                </div>
+                <div class="row">
+                    <button id="play" class="primary" aria-label="Play">▶</button>
+                    <span id="time" class="time">0:00 / 0:00</span>
+                    <span id="modes" class="segmented" role="group" aria-label="What to hear">
+                        <button id="mode-mix">Mix</button><button id="mode-stems">Stems</button>
+                    </span>
+                    <button id="tempo" class="quiet" title="Set the tempo of this mix"></button>
+                    <button id="clear-loop" class="on" hidden></button>
+                    <span id="load-status" class="dim" role="status"></span>
+                    <span class="spacer"></span>
+                    <button id="copy-markers" class="quiet" hidden></button>
+                    <button id="edit-markers" class="quiet" hidden>Edit markers</button>
+                    <button id="add-marker">+ Marker</button>
+                </div>
+                <div id="timeline">
+                    <div id="marker-strip"></div>
+                    <div id="wave">
+                        <canvas id="wave-canvas"></canvas>
+                        <div id="loop-region" hidden></div>
+                        <div id="marker-lines"></div>
+                        <div class="playhead"></div>
+                    </div>
+                    <div id="pins"></div>
+                    <div id="bubble-row"><div id="bubble"></div></div>
+                </div>
+                <form id="composer" class="row">
+                    <button type="button" id="composer-time" class="time" title="Use the current position">0:00</button>
+                    <textarea id="composer-text" rows="1" placeholder="Write a comment at this moment…" maxlength="4000" aria-label="Comment"></textarea>
+                    <button class="primary">Comment</button>
+                </form>
+                <div id="comments"></div>
+            </section>
+
+            <section data-drop="stem">
+                <div class="row heading">
+                    <h2 id="stems-heading">Stems</h2>
+                    <button id="mute-placeholders" hidden>Mute placeholders</button>
+                    <button id="reset-stems" hidden>All on</button>
+                    <button id="add-stems" data-add="stem">+ Add stems</button>
+                </div>
+                <p id="stem-warning" class="warning" hidden></p>
+                <div id="stems"></div>
+            </section>
+
+            <section data-drop="mix">
+                <div class="row heading">
+                    <h2>Mixes</h2>
+                    <button data-add="mix">+ Add mix</button>
+                </div>
+                <div id="mixes"></div>
+            </section>
+
+            <section data-drop="file">
+                <div class="row heading">
+                    <h2>Files &amp; sessions</h2>
+                    <button data-add="file">+ Add files</button>
+                </div>
+                <div id="files"></div>
+            </section>
+
+            <section>
+                <div class="row heading">
+                    <h2>Lyrics</h2>
+                    <span id="lyrics-by" class="dim"></span>
+                    <button id="save-lyrics" class="primary" hidden>Save new version</button>
+                </div>
+                <textarea id="lyrics" placeholder="Write or paste lyrics…" aria-label="Lyrics"></textarea>
+                <details id="lyrics-history" hidden>
+                    <summary>Earlier versions</summary>
+                    <div id="lyrics-versions"></div>
+                </details>
+            </section>
+
+            <section>
+                <h2>Name history</h2>
+                <div id="names"></div>
+            </section>
+
+            <details id="deleted" hidden>
+                <summary>Deleted</summary>
+                <div id="deleted-list"></div>
+            </details>
+        </main>
+
+        <div id="uploads"></div>
+        <div id="toast" role="status" hidden></div>
+        <dialog id="ask"></dialog>
+        <input type="file" id="picker" multiple hidden />
+
+        <script src="band.js"></script>
+    </body>
+</html>
