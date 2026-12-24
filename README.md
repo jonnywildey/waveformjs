@@ -207,7 +207,7 @@ To replace a mix, drop the new MP3 into `wip/<code>/` (same filename, or update 
 - **Tracks** can be renamed (with a name history) but not deleted.
 - **Lyrics** keep earlier versions. **Files** can be any size.
 
-**It only runs locally for now**; the hosted version still needs a Cloudflare Worker and an R2 storage adapter.
+It runs locally with the commands below. To put it online with Cloudflare, follow [band/GO-LIVE.md](band/GO-LIVE.md).
 
 ```bash
 node band/server.mjs                       # prints a link for this computer and one for your phone
@@ -216,14 +216,17 @@ node band/cli.mjs list
 node band/cli.mjs rename <band-id> "New Name"
 node band/cli.mjs reset-link <band-id>     # new link, old one stops working
 node band/format-audio.mjs "/path/to/stems"  # bounced stems → matching MP3s in band-ready/
-node --test band/test.mjs
+node band/cli.mjs publish <band-id>        # copy a band to the online version (once)
+node --test band/test.mjs band/r2.test.mjs # the second needs rclone
 ```
 
 Everything is saved in the gitignored `band-data/` (JSON files plus uploads, no database). Anyone with a band's link can edit it. Deletes are soft: the bytes stay in `band-data/`.
 
 | File | Role |
 |---|---|
-| `band/api.mjs` | The API. Standard `Request` → `Response` on a small storage interface, so a Worker can reuse it |
+| `band/api.mjs` | The API. Standard `Request` → `Response` on a small storage interface, so the Worker reuses it |
+| `band/worker.mjs`, `r2-storage.mjs`, `wrangler.toml`, `cors.json` | The hosted version: the API on Cloudflare, files in R2 |
+| `band/cli.mjs`, `rclone-storage.mjs` | Manage bands, here or online |
 | `band/fs-storage.mjs` | Local storage, including stand-ins for R2's signed URLs and multipart uploads |
 | `band/server.mjs` | Local server for the site, API and storage |
 | `releases/band.html`, `band.js`, `style/band.css` | The page |

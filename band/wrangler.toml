@@ -1,0 +1,21 @@
+# Settings for the hosted band room API. Steps are in GO-LIVE.md.
+name = "band-room"
+main = "worker.mjs"
+compatibility_date = "2026-04-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Where band.html is served from: no path and no slash at the end. Commas between several.
+SITE_ORIGINS = "https://YOUR-SITE"
+BUCKET_NAME = "band-room"
+# Uploads are refused once a band has this much stored, deleted files included
+MAX_BAND_GB = "25"
+
+# Private bucket: never turn on public access for it
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "band-room"
+
+# Secrets, set with `wrangler secret put`, never written here:
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY

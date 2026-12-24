@@ -2,17 +2,18 @@
 //
 // Takes a standard Request and returns a standard Response, and only touches
 // storage through the small interface below. band/server.mjs runs it locally on
-// top of a folder; a Cloudflare Worker can run the same file on top of R2.
+// top of a folder; band/worker.mjs runs it on Cloudflare on top of R2.
 //
 // Storage interface:
 //   getJson(key)                     → { value, etag } | null
 //   putJson(key, value, etag|null)   → false if the stored etag no longer matches
 //                                      (null means "must not exist yet")
-//   deleteJson(key)
+//   remove(key)
 //   listDirs(prefix)                 → names directly under prefix
-//   createUpload(key, type)          → uploadId
+//   usage(prefix)                    → bytes stored under prefix
+//   createUpload(key)                → uploadId
 //   partUrl(key, uploadId, n)        → short-lived URL the browser PUTs a part to
-//   completeUpload(key, uploadId, [{ n, etag }])
+//   completeUpload(key, uploadId, [{ n, etag }]) → size in bytes
 //   abortUpload(key, uploadId)
 //   fileUrl(key, { name, type, inline }) → short-lived URL the browser GETs
 //
@@ -43,6 +44,21 @@ class HttpError extends Error {
 const fail = (status, message) => {
   throw new HttpError(status, message);
 };
+
+// Only these open in the browser; anything else downloads
+const INLINE_TYPES = {
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  pdf: "application/pdf",
+  txt: "text/plain; charset=utf-8",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+};
+function urlOptions(name, inline) {
+  const type = INLINE_TYPES[/\.(\w+)$/.exec(name)?.[1].toLowerCase()];
+  return { name, type: type || "application/octet-stream", inline: inline && !!type };
+}
 
 export function newId(length = 16) {
   const alphabet = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, no lookalikes
@@ -264,11 +280,19 @@ export async function resetLink(storage, bandId) {
   await storage.putJson(`links/${code}.json`, { bandId }, null);
   if (!(await storage.putJson(key, { ...found.value, code }, found.etag)))
     throw new Error("Band changed at the same time, try again");
-  await storage.deleteJson(`links/${found.value.code}.json`);
+  await storage.remove(`links/${found.value.code}.json`);
   return { ...found.value, code };
 }
 
-export function createApi(storage) {
+// maxBytes: how much one band can store, deleted files included
+export function createApi(storage, { maxBytes = Infinity } = {}) {
+  async function checkSpace(bandId, extra = 0) {
+    if (maxBytes === Infinity) return;
+    if (!(maxBytes > 0)) throw new Error("Bad maxBytes");
+    if ((await storage.usage(`bands/${bandId}/`)) + extra > maxBytes)
+      fail(413, `There isn't enough space left. Each band has ${+(maxBytes / 1024 / MB).toFixed(1)} GB.`);
+  }
+
   async function authorise(request) {
     const code = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!ID_RE.test(code)) fail(404, "Nothing here");
@@ -301,7 +325,7 @@ export function createApi(storage) {
   async function withArtwork(bandId, type, doc) {
     if (!doc.artwork) return { ...doc, artwork: null };
     const key = fileKey(bandId, type, doc.id, doc.artwork.id);
-    const url = await storage.fileUrl(key, { name: "artwork.jpg", inline: true });
+    const url = await storage.fileUrl(key, urlOptions("artwork.jpg", true));
     return { ...doc, artwork: { ...doc.artwork, url } };
   }
 
@@ -312,11 +336,10 @@ export function createApi(storage) {
       doc.files.map(async (f) => {
         if (f.deletedAt) return f;
         const key = fileKey(bandId, type, doc.id, f.id);
-        const opts = { name: f.filename };
         return {
           ...f,
-          url: await storage.fileUrl(key, { ...opts, inline: true }),
-          downloadUrl: await storage.fileUrl(key, { ...opts, inline: false }),
+          url: await storage.fileUrl(key, urlOptions(f.filename, true)),
+          downloadUrl: await storage.fileUrl(key, urlOptions(f.filename, false)),
         };
       }),
     );
@@ -430,6 +453,7 @@ export function createApi(storage) {
         const size = seconds(body.size);
         if (size > MAX_FILE) fail(413, "That file is too big");
         checkKind(doc, oneOf(KINDS, body.kind, "kind"), body.mixId);
+        await checkSpace(band.id, size);
         const fileId = newId();
         // S3/R2 allow 10,000 equal-sized parts of at least 5 MB
         const partSize = Math.max(16 * MB, Math.ceil(size / 9000 / MB) * MB);
@@ -459,7 +483,12 @@ export function createApi(storage) {
         if (!has(before)) {
           checkKind(before, file.kind, file.mixId);
           if (!Array.isArray(body.parts)) fail(400, "Bad parts");
-          await storage.completeUpload(key, uploadId, body.parts);
+          // Trust the stored size, not the one the browser gave
+          file.size = await storage.completeUpload(key, uploadId, body.parts);
+          await checkSpace(band.id).catch(async (err) => {
+            await storage.remove(key);
+            throw err;
+          });
         }
         const doc = await editDoc(band.id, type, id, (d) => {
           if (has(d)) return false; // a retried request that already worked

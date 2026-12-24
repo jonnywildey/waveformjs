@@ -2,7 +2,9 @@
 // Talks to the API in band/api.mjs; file bytes go straight to signed URLs.
 "use strict";
 
-const API = "/api/";
+// The local server (which always has a port) has its own API; the live site uses the
+// address in band.html
+const API = location.port ? "/api/" : document.querySelector("meta[name=band-api]").content;
 const POLL_MS = 15000;
 const PEAKS = 600;
 const MAX_STEMS = 8;
@@ -466,9 +468,10 @@ class StemPlayer {
         showLoading(null);
     }
     async download(file, signal, onProgress) {
-        let res = await fetch((fileById(file.id) || file).url, { signal });
-        if (res.status === 403) {
-            await refresh(); // the signed URL had expired
+        // An expired URL answers 403 locally, but R2's answer can't be read, so that throws
+        let res = await fetch((fileById(file.id) || file).url, { signal }).catch(() => null);
+        if ((!res || res.status === 403) && !signal.aborted) {
+            await refresh(); // for a new URL
             res = await fetch(fileById(file.id).url, { signal });
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1198,8 +1201,8 @@ async function editColours(path, artwork, done) {
     ] }]);
     // Offer colours found in the artwork
     const dialog = $("ask");
-    const image = h("img", { crossOrigin: "anonymous", src: artwork.url });
-    image.decode().then(() => {
+    // Skips the cache: the copy the page already shows isn't one scripts may read
+    fetch(artwork.url, { cache: "no-store" }).then((res) => res.blob()).then(createImageBitmap).then((image) => {
         const input = dialog.querySelector("input");
         dialog.querySelector("h2").after(h("div", { className: "row swatches" }, "From your artwork:", ...paletteFrom(image).choices.map((c) =>
             h("button", { type: "button", style: `background:${c}`, title: c, "aria-label": `Use ${c}`, onclick: () => (input.value = c) }))));

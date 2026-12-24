@@ -28,3 +28,6 @@ releases/images/artwork/*
 
 # local band room storage (band/server.mjs)
 /band-data/
+
+# local Cloudflare runtime state
+.wrangler/

@@ -12,17 +12,6 @@ import { pipeline } from "node:stream/promises";
 const HOUR = 3600 * 1000;
 const PREFIX = "/storage/";
 
-// Only these open in the browser; anything else downloads
-const INLINE_TYPES = {
-  ".mp3": "audio/mpeg",
-  ".m4a": "audio/mp4",
-  ".pdf": "application/pdf",
-  ".txt": "text/plain; charset=utf-8",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-};
-
 export function createFsStorage(root) {
   fs.mkdirSync(root, { recursive: true });
   const secretFile = path.join(root, ".secret");
@@ -79,12 +68,19 @@ export function createFsStorage(root) {
         await fsp.rename(file + ".tmp", file);
         return true;
       }),
-    deleteJson: (key) => fsp.rm(resolve(key), { force: true }),
+    remove: (key) => fsp.rm(resolve(key), { force: true }),
     async listDirs(prefix) {
       const entries = await fsp
         .readdir(resolve(prefix), { withFileTypes: true })
         .catch(() => []);
       return entries.filter((e) => e.isDirectory()).map((e) => e.name);
+    },
+
+    async usage(prefix) {
+      const entries = await fsp.readdir(resolve(prefix), { withFileTypes: true, recursive: true });
+      const files = entries.filter((e) => e.isFile()).map((e) => path.join(e.parentPath ?? e.path, e.name));
+      const stats = await Promise.all(files.map((f) => fsp.stat(f).catch(() => null)));
+      return stats.reduce((sum, s) => sum + (s?.size || 0), 0);
     },
 
     async createUpload(key) {
@@ -110,15 +106,17 @@ export function createFsStorage(root) {
         await pipeline(fs.createReadStream(file), fs.createWriteStream(joined, { flags: "a" }));
       }
       await fsp.mkdir(path.dirname(resolve(key)), { recursive: true });
+      const { size } = await fsp.stat(joined);
       await fsp.rename(joined, resolve(key));
       await fsp.rm(dir, { recursive: true, force: true });
+      return size;
     },
     async abortUpload(key, uploadId) {
       await checkUpload(key, uploadId);
       await fsp.rm(uploadDir(uploadId), { recursive: true, force: true });
     },
-    fileUrl: async (key, { name, inline }) =>
-      signedUrl({ op: "get", key, name, inline: inline ? 1 : 0 }, 12 * HOUR),
+    fileUrl: async (key, { name, type, inline }) =>
+      signedUrl({ op: "get", key, name, type, inline: inline ? 1 : 0 }, 12 * HOUR),
   };
 
   // Stands in for R2 itself: serves the signed URLs. Returns false if not ours.
@@ -158,10 +156,9 @@ export function createFsStorage(root) {
       const stat = await fsp.stat(file).catch(() => null);
       if (!stat) return end(404), true;
       const name = params.get("name");
-      const type = INLINE_TYPES[path.extname(name).toLowerCase()];
-      const inline = params.get("inline") === "1" && type;
+      const inline = params.get("inline") === "1";
       const headers = {
-        "content-type": type || "application/octet-stream",
+        "content-type": params.get("type"),
         "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16))}`,
         "x-content-type-options": "nosniff",
         "accept-ranges": "bytes",
