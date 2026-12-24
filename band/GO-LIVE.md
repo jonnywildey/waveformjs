@@ -53,7 +53,7 @@ rclone config create bandroom s3 provider=Cloudflare region=auto no_check_bucket
 ## 6. Try it, then copy the real band
 
 ```bash
-export SITE_URL=https://www.alphabetsheaven.com
+export SITE_URL=https://www.alphabetsheaven.com/releases
 node band/cli.mjs new "Test" --online        # prints a link: upload, play and comment, also on a phone
 node band/cli.mjs list                       # find the band's id
 node band/cli.mjs publish <band-id>          # copies it up; the code in its link stays the same
