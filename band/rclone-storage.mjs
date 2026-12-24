@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 
-export const REMOTE = process.env.BAND_REMOTE || "bandroom:band-room";
+export const REMOTE = process.env.BAND_REMOTE || "bandroom:projects";
 
 export function rclone(args, { input, missing } = {}) {
   const show = args.includes("--progress");

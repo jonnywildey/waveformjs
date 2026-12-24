@@ -8,7 +8,7 @@ Wrangler is pinned because newer versions need Node 22.
 ## 1. Bucket
 
 1. Log in: `npx wrangler@4.86.0 login`
-2. Make the bucket: `npx wrangler@4.86.0 r2 bucket create band-room`
+2. Make the bucket: `npx wrangler@4.86.0 r2 bucket create projects`
 
 Leave public access **off**. Don't reuse `alphabetsheaven`, which anyone can read.
 
@@ -18,13 +18,39 @@ Leave public access **off**. Don't reuse `alphabetsheaven`, which anyone can rea
 address without `www.`, which redirects there). If the site ever moves, change both.
 
 ```bash
-npx wrangler@4.86.0 r2 bucket cors set band-room --file band/cors.json
+npx wrangler@4.86.0 r2 bucket cors set projects --file band/cors.json
+```
+
+Or paste this in the dashboard, under the bucket's **Settings → CORS Policy**:
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://www.alphabetsheaven.com",
+      "https://alphabetsheaven.com"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "HEAD",
+      "PUT"
+    ],
+    "AllowedHeaders": [
+      "*"
+    ],
+    "ExposeHeaders": [
+      "ETag",
+      "Content-Length"
+    ],
+    "MaxAgeSeconds": 86400
+  }
+]
 ```
 
 ## 3. Key
 
 In the Cloudflare dashboard: **R2 → Manage API tokens → Create API token**, with
-**Object Read & Write**, for **only** the `band-room` bucket. Keep the page open: it shows
+**Object Read & Write**, for **only** the `projects` bucket. Keep the page open: it shows
 the Access Key ID, the Secret Access Key and an address that starts with your account ID.
 
 ## 4. Worker
@@ -64,7 +90,7 @@ After publishing, only use the online link. Changes on this computer don't sync,
 
 ## Afterwards
 
-- **Backup:** `rclone copy bandroom:band-room ~/band-room-backup`
+- **Backup:** `rclone copy bandroom:projects ~/band-room-backup`
 - **Link leaked?** `node band/cli.mjs reset-link <band-id> --online`
 - **Something's wrong?** `npx wrangler@4.86.0 tail -c band/wrangler.toml` shows errors live.
 - **Space:** uploads stop at 25 GB per band, deleted files included (`MAX_BAND_GB` in

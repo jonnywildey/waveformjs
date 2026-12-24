@@ -8,14 +8,14 @@ preview_urls = false
 [vars]
 # Where band.html is served from: no path and no slash at the end. Commas between several.
 SITE_ORIGINS = "https://www.alphabetsheaven.com, https://alphabetsheaven.com"
-BUCKET_NAME = "band-room"
+BUCKET_NAME = "projects"
 # Uploads are refused once a band has this much stored, deleted files included
 MAX_BAND_GB = "25"
 
 # Private bucket: never turn on public access for it
 [[r2_buckets]]
 binding = "BUCKET"
-bucket_name = "band-room"
+bucket_name = "projects"
 
 # Secrets, set with `wrangler secret put`, never written here:
 #   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
