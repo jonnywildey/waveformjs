@@ -7,6 +7,7 @@
         <title>Band room</title>
         <meta name="robots" content="noindex, nofollow" />
         <meta name="referrer" content="no-referrer" />
+        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap" rel="stylesheet" />
         <link href="style/band.css" rel="stylesheet" />
     </head>
     <!-- Shared band workspace: band.html#<code>, then /<track id> or /project/<id>.
@@ -24,16 +25,19 @@
                 <button id="project-art" class="art" data-add="artwork" data-drop="artwork" title="Change artwork"></button>
                 <div class="grow">
                     <h1 id="project-title"></h1>
-                    <div class="row">
-                        <button id="rename-project" class="quiet">Rename</button>
-                        <button id="project-colours" class="quiet">Colours</button>
-                        <button id="delete-project" class="quiet">Delete</button>
-                    </div>
                 </div>
+                <details class="menu">
+                    <summary title="Settings" aria-label="Project settings"><i data-icon="settings"></i></summary>
+                    <div>
+                        <button id="rename-project">Rename</button>
+                        <button id="project-colours">Colours</button>
+                        <button id="delete-project">Delete</button>
+                    </div>
+                </details>
             </div>
             <section id="projects-section">
                 <div class="row heading">
-                    <h2>Projects</h2>
+                    <h2><i data-icon="disc"></i> Projects</h2>
                     <form id="new-project" class="row">
                         <input name="title" placeholder="New project…" maxlength="200" aria-label="New project title" required />
                         <button>Create</button>
@@ -59,83 +63,101 @@
                 <div class="grow">
                     <a id="crumb" class="dim"></a>
                     <h1 id="title"></h1>
-                    <div class="row">
-                        <button id="rename" class="quiet">Rename or move</button>
-                        <button id="track-colours" class="quiet">Colours</button>
-                    </div>
                 </div>
+                <details class="menu">
+                    <summary title="Settings" aria-label="Track settings"><i data-icon="settings"></i></summary>
+                    <div>
+                        <button id="rename">Rename or move</button>
+                        <button id="track-colours">Colours</button>
+                    </div>
+                </details>
             </div>
 
             <section id="player">
-                <div id="versions" class="row" role="group" aria-label="Mix"></div>
-                <p id="no-mix" class="empty">Nothing to play yet. Add a mix below.</p>
+                <div id="no-mix" class="empty">
+                    <p>Nothing to play yet.</p>
+                    <button class="primary" data-add="mix">+ Add the first mix</button>
+                </div>
                 <div id="notes">
                     <p id="notes-text"></p>
-                    <button id="edit-notes" class="quiet">Edit notes</button>
+                    <div class="row">
+                        <button id="more-notes" class="link">Read more</button>
+                        <button id="edit-notes" class="link">Edit notes</button>
+                    </div>
                 </div>
-                <div class="row">
-                    <button id="play" class="primary" aria-label="Play">▶</button>
+                <div id="transport" class="row">
+                    <button id="play" class="primary" aria-label="Play"></button>
                     <span id="time" class="time">0:00 / 0:00</span>
-                    <span id="modes" class="segmented" role="group" aria-label="What to hear">
-                        <button id="mode-mix">Mix</button><button id="mode-stems">Stems</button>
-                    </span>
-                    <button id="tempo" class="quiet" title="Set the tempo of this mix"></button>
-                    <button id="clear-loop" class="on" hidden></button>
-                    <span id="load-status" class="dim" role="status"></span>
+                    <button id="loop" hidden></button>
+                    <button id="back-to-parts" hidden>Playing the original mix · Back to parts</button>
                     <span class="spacer"></span>
+                    <button id="tempo" class="quiet" title="Set the tempo of this mix"></button>
                     <button id="copy-markers" class="quiet" hidden></button>
                     <button id="edit-markers" class="quiet" hidden>Edit markers</button>
-                    <button id="add-marker">+ Marker</button>
+                    <button id="add-marker"><i data-icon="flag"></i> Add marker</button>
                 </div>
                 <div id="timeline">
                     <div id="marker-strip"></div>
-                    <div id="wave">
+                    <div id="wave" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" title="Tap to jump, drag across to loop a bit">
                         <canvas id="wave-canvas"></canvas>
                         <div id="loop-region" hidden></div>
                         <div id="marker-lines"></div>
                         <div class="playhead"></div>
                     </div>
+                    <div id="loading" hidden>
+                        <strong id="loading-title" role="status"></strong>
+                        <progress id="loading-bar" max="1" value="0" aria-label="Download progress"></progress>
+                        <span id="loading-detail" class="time"></span>
+                        <button id="loading-retry" class="primary">Try again</button>
+                    </div>
                     <div id="pins"></div>
-                    <div id="bubble-row"><div id="bubble"></div></div>
+                    <div id="bubble-row">
+                        <p id="loop-hint" class="dim"><i data-icon="select"></i> Drag across the waveform to loop a bit of it</p>
+                        <div id="bubble"></div>
+                    </div>
+                </div>
+                <div id="say">
+                <div class="row">
+                    <h2>What do you think?</h2>
+                    <div id="react" class="row" role="group" aria-label="React at this moment"></div>
                 </div>
                 <form id="composer" class="row">
                     <button type="button" id="composer-time" class="time" title="Use the current position">0:00</button>
-                    <textarea id="composer-text" rows="1" placeholder="Write a comment at this moment…" maxlength="4000" aria-label="Comment"></textarea>
+                    <textarea id="composer-text" rows="1" placeholder="Say something about this moment…" maxlength="4000" aria-label="Comment"></textarea>
                     <button class="primary">Comment</button>
                 </form>
+                </div>
+                <div id="reactions" class="row"></div>
                 <div id="comments"></div>
             </section>
 
             <section data-drop="stem">
                 <div class="row heading">
-                    <h2 id="stems-heading">Stems</h2>
-                    <button id="mute-placeholders" hidden>Mute placeholders</button>
-                    <button id="reset-stems" hidden>All on</button>
-                    <button id="add-stems" data-add="stem">+ Add stems</button>
+                    <h2 id="stems-heading">Parts</h2>
+                    <button id="mute-placeholders" hidden>Turn off placeholders</button>
+                    <button id="reset-stems" hidden>Full mix</button>
                 </div>
+                <p id="stems-help" class="dim">Tap your instrument to turn it off, then play it yourself. “Solo” lets you hear one part on its own.</p>
                 <p id="stem-warning" class="warning" hidden></p>
                 <div id="stems"></div>
+                <button id="add-stems" data-add="stem">+ Add parts</button>
             </section>
 
-            <section data-drop="mix">
-                <div class="row heading">
-                    <h2>Mixes</h2>
-                    <button data-add="mix">+ Add mix</button>
-                </div>
+            <details class="card" data-drop="mix">
+                <summary><i data-icon="headphones"></i> Mixes <span id="mix-count" class="count"></span></summary>
                 <div id="mixes"></div>
-            </section>
+                <button data-add="mix">+ Add mix</button>
+            </details>
 
-            <section data-drop="file">
-                <div class="row heading">
-                    <h2>Files &amp; sessions</h2>
-                    <button data-add="file">+ Add files</button>
-                </div>
+            <details class="card" data-drop="file">
+                <summary><i data-icon="folder"></i> Files &amp; sessions <span id="file-count" class="count"></span></summary>
                 <div id="files"></div>
-            </section>
+                <button data-add="file">+ Add files</button>
+            </details>
 
             <section>
                 <div class="row heading">
-                    <h2>Lyrics</h2>
+                    <h2><i data-icon="mic"></i> Lyrics</h2>
                     <span id="lyrics-by" class="dim"></span>
                     <button id="save-lyrics" class="primary" hidden>Save new version</button>
                 </div>
@@ -146,10 +168,10 @@
                 </details>
             </section>
 
-            <section>
-                <h2>Name history</h2>
+            <details class="card">
+                <summary><i data-icon="tag"></i> Name history</summary>
                 <div id="names"></div>
-            </section>
+            </details>
 
             <details id="deleted" hidden>
                 <summary>Deleted</summary>

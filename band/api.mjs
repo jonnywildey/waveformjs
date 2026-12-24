@@ -81,11 +81,18 @@ const oneOf = (list, v, what) => (list.includes(v) ? v : fail(400, `Bad ${what}`
 
 const colour = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : fail(400, "Bad colour"));
 
+// A calendar day, "2026-12-24", that really exists
+const day = (v) =>
+  typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) && new Date(v).toJSON()?.startsWith(v)
+    ? v
+    : fail(400, "Bad date");
+
 // Which fields clients may set, per collection
 const FIELDS = {
   files: {
     name: (v) => required(v, 200, "Name"),
     description: (v) => text(v, 4000),
+    date: day,
     status: (v) => oneOf(STEM_STATUS, v, "status"),
     bpm: (v) =>
       v === null || (Number.isFinite(v) && v >= 20 && v <= 400)
@@ -108,6 +115,9 @@ function pick(type, fields) {
   return out;
 }
 
+// A comment that's just an emoji (releases/band.js has the same rule)
+const isReaction = ({ text: t }) =>
+  t.length <= 8 && /\p{Extended_Pictographic}/u.test(t) && !/[\p{L}\p{N}]/u.test(t);
 const live = (items) => items.filter((i) => !i.deletedAt);
 const checkStems = (track, mixId) => {
   const inMix = live(track.files).filter((f) => f.kind === "stem" && f.mixId === mixId);
@@ -130,6 +140,7 @@ function cleanFile(id, input, by) {
     size: seconds(input.size),
     by,
     createdAt: now(),
+    date: day(input.date ?? now().slice(0, 10)), // when it was made, chosen by the uploader
   };
   if (kind !== "file") {
     file.duration = seconds(input.duration);
@@ -354,7 +365,7 @@ export function createApi(storage) {
           updatedAt: t.updatedAt,
           mixes: count(t.files, (f) => f.kind === "mix"),
           files: count(t.files, (f) => f.kind === "file"),
-          comments: count(t.comments, (c) => !c.done),
+          comments: count(t.comments, (c) => !c.done && !isReaction(c)),
         })),
       };
     }

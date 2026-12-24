@@ -8,13 +8,69 @@ const PEAKS = 600;
 const MAX_STEMS = 8;
 const STATUS = { final: "Final", placeholder: "Placeholder", open: "Yours to write" };
 const SECTIONS = ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Breakdown", "Solo", "Outro"];
+// Stored as emoji, shown as icons: [icon, label, colour]
+const REACTIONS = {
+    "🔥": ["flame", "Fire", "#ff9b51"],
+    "❤️": ["heart", "Love it", "#ff7d9c"],
+    "👏": ["thumb", "Nice playing", "#7ee0a1"],
+    "😂": ["laugh", "Funny", "#ffd166"],
+    "🤔": ["question", "Not sure about this", "#8fd3ff"],
+};
+const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+// 24×24 line icons, based on Feather (MIT) and Lucide (ISC). A leading "*" means filled.
+const ICONS = {
+    repeat: "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3",
+    flag: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7",
+    settings: `${circle(12, 12, 3)}M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z`,
+    headphones: "M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z",
+    folder: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z",
+    tag: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01",
+    mic: "M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8",
+    disc: circle(12, 12, 10) + circle(12, 12, 3),
+    music: `M9 18V5l12-2v13${circle(6, 18, 3)}${circle(18, 16, 3)}`,
+    image: `M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z${circle(8.5, 8.5, 1.5)}M21 15l-5-5L5 21`,
+    eye: `M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z${circle(12, 12, 3)}`,
+    download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
+    pencil: "M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z",
+    trash: "M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+    check: "M20 6L9 17l-5-5",
+    close: "M18 6L6 18M6 6l12 12",
+    select: "M4 4v16M20 4v16M8 12h8M10.5 9.5L8 12l2.5 2.5M13.5 9.5L16 12l-2.5 2.5",
+    more: `*${circle(5, 12, 1.8)}${circle(12, 12, 1.8)}${circle(19, 12, 1.8)}`,
+    play: "*M7 4.5l12.5 7.5L7 19.5z",
+    pause: "*M6.5 5h3.5v14H6.5zM14 5h3.5v14H14z",
+    flame: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z",
+    heart: "M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z",
+    thumb: "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3",
+    laugh: `${circle(12, 12, 10)}M18 13a6 6 0 0 1-12 0zM9 8.5h.01M15 8.5h.01`,
+    question: `${circle(12, 12, 10)}M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01`,
+};
+function icon(name, colour) {
+    const make = (tag, attrs) => {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+    };
+    const filled = ICONS[name][0] === "*";
+    const svg = make("svg", { viewBox: "0 0 24 24", class: `icon${filled ? " filled" : ""}`, "aria-hidden": "true" });
+    if (colour) svg.style.color = colour;
+    svg.append(make("path", { d: ICONS[name].replace("*", "") }));
+    return svg;
+}
+// The icon for a reaction, or the emoji itself if someone typed another one
+const reactionIcon = (emoji) => (REACTIONS[emoji] ? icon(REACTIONS[emoji][0], REACTIONS[emoji][2]) : emoji);
+// Bright enough for dark text on them, and to stand out on dark panels
+const COLOURS = ["#ff9b71", "#ffd166", "#7ee0a1", "#6fd3ff", "#c3a6ff", "#ff8fc0", "#b8e986", "#f5b7ff"];
+// A comment that's just an emoji (band/api.mjs has the same rule)
+const isReaction = (c) => c.text.length <= 8 && /\p{Extended_Pictographic}/u.test(c.text) && !/[\p{L}\p{N}]/u.test(c.text);
 const isPhone = matchMedia("(pointer: coarse)").matches;
 
 let code = "";
 let track = null; // the open track, as last returned by the API
 let project = null; // the open project, when on a project page
 let mixId = ""; // the mix being looked at; stems, markers and comments belong to it
-let mode = "mix"; // hear the "mix" itself or its "stems"
+let mode = "mix"; // what the player has: the "stems" if there are any, else the "mix" file
+let wantOriginal = false; // asked to hear the mix file even though there are stems
 let player = null;
 let loop = null; // { start, end }
 let stemSettings = {}; // { [file id]: { mute, solo, volume } }, kept per device
@@ -42,13 +98,18 @@ const fmt = (s) => {
 const fmtExact = (s) => `${fmt(s)}.${String(Math.floor((s % 1) * 100)).padStart(2, "0")}`;
 const fmtSize = (b) =>
     b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.ceil(b / 1e3)} KB`;
-const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+// "2026-12-24" in this timezone, and the day a file is from (older uploads only have createdAt)
+const dayOf = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+const fileDay = (f) => f.date || dayOf(new Date(f.createdAt));
+const fmtDay = (day) => fmtDate(`${day}T00:00`); // without a time it would be read as UTC
+const newestFirst = (a, b) => fileDay(b).localeCompare(fileDay(a)) || b.createdAt.localeCompare(a.createdAt);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const live = (items) => items.filter((i) => !i.deletedAt);
 // Files of a kind; for stems, only the open mix's
 const ofKind = (kind) => live(track.files).filter((f) => f.kind === kind && (kind !== "stem" || f.mixId === mixId));
 const inMix = (items) => live(items).filter((i) => i.mixId === mixId).sort((a, b) => a.time - b.time);
-const mixes = () => ofKind("mix").reverse(); // newest first
+const mixes = () => ofKind("mix").sort(newestFirst);
 const fileById = (id) => track.files.find((f) => f.id === id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -115,6 +176,7 @@ function ask(title, groups, okLabel = "Save", intro = "") {
             g.fields.map((f) => {
                 let el;
                 if (f.color) el = h("input", { type: "color" });
+                else if (f.date) el = h("input", { type: "date", required: true });
                 else if (f.number) el = h("input", { type: "number", min: f.min, max: f.max, step: "any", inputMode: "decimal" });
                 else if (f.options)
                     el = h("select", {}, ...Object.entries(f.options).map(([value, label]) => h("option", { value, textContent: label })));
@@ -198,6 +260,7 @@ function readable({ accent, panel }) {
     return { accent, panel };
 }
 
+// Reads an image's colours: up to five accents, best first, and a panel colour
 function paletteFrom(image) {
     const size = 64;
     const canvas = h("canvas", { width: size, height: size });
@@ -216,20 +279,27 @@ function paletteFrom(image) {
         }
         return toHsl(...sum.map((v) => v / (total || 1)));
     };
-    // Accent: the hue with the most vivid pixels
-    const vivid = ([, sat, l]) => (sat * (1 - Math.abs(2 * l - 1))) ** 1.5;
-    const hues = Array.from({ length: 24 }, () => []);
-    for (const px of pixels) hues[Math.floor(px[0] / 15) % 24].push(px);
-    const score = (list) => list.reduce((t, px) => t + vivid(px), 0);
-    const best = hues.reduce((a, b) => (score(b) > score(a) ? b : a));
-    const accent = average(best, vivid);
-    const grey = score(best) / pixels.length < 0.002;
     // Panels: a very dark version of the darkest parts
     const dark = average([...pixels].sort((a, b) => a[2] - b[2]).slice(0, pixels.length * 0.4), () => 1);
-    return readable({
-        accent: grey ? "#d8d8d8" : toHex(accent[0], Math.max(0.5, accent[1]), Math.min(0.68, Math.max(0.5, accent[2]))),
-        panel: toHex(dark[0], Math.min(0.6, dark[1]), 0.09),
-    });
+    const panel = toHex(dark[0], Math.min(0.6, dark[1]), 0.09);
+    // Accents: vividness counts cubed, so glowing letters beat a big dull sky
+    const vivid = ([, sat, l]) => (sat * (1 - Math.abs(2 * l - 1))) ** 3;
+    const hues = Array.from({ length: 24 }, () => ({ list: [], score: 0 }));
+    for (const px of pixels) {
+        const hue = hues[Math.floor(px[0] / 15) % 24];
+        hue.list.push(px);
+        hue.score += vivid(px) / pixels.length;
+    }
+    const accents = [];
+    for (const { list, score } of hues.sort((a, b) => b.score - a.score)) {
+        if (score < 0.0003 || accents.length === 5) break;
+        const [hue, sat, l] = average(list, vivid);
+        const apart = accents.every((a) => Math.abs(((hue - a.hue + 540) % 360) - 180) > 25);
+        if (apart) accents.push({ hue, hex: toHex(hue, Math.max(0.6, sat), Math.min(0.68, Math.max(0.55, l))) });
+    }
+    if (!accents.length) accents.push({ hex: "#d8d8d8" }); // black and white
+    const choices = accents.map((a) => readable({ accent: a.hex, panel }));
+    return { ...choices[0], choices: choices.map((c) => c.accent) };
 }
 
 let themedWith = null; // nothing drawn yet, not even "no artwork"
@@ -245,12 +315,27 @@ function applyTheme(artwork) {
         root.setProperty("--panel-rgb", toRgb(artwork.panel).join(", "));
         root.setProperty("--art", `url("${artwork.url}")`);
     }
-    $("track-art").replaceChildren(artwork ? h("img", { src: artwork.url, alt: "Artwork" }) : "+ Artwork");
-    $("project-art").replaceChildren(artwork ? h("img", { src: artwork.url, alt: "Artwork" }) : "+ Artwork");
+    const addArtwork = () => h("span", {}, icon("image"), " Add artwork");
+    $("track-art").replaceChildren(artwork ? h("img", { src: artwork.url, alt: "Artwork" }) : addArtwork());
+    $("project-art").replaceChildren(artwork ? h("img", { src: artwork.url, alt: "Artwork" }) : addArtwork());
 }
 const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
 
 // ── Players: both have time, playing, play(), pause(), seek(), destroy() ────
+
+// The panel over the waveform while parts download. No title hides it; a null
+// fraction means it failed, and offers another go.
+function showLoading(title, detail, fraction) {
+    $("loading").hidden = !title;
+    if (!title) return;
+    if ($("loading-title").textContent !== title) $("loading-title").textContent = title; // read out once
+    $("loading-detail").textContent = detail;
+    $("loading-bar").hidden = fraction === null;
+    $("loading-bar").value = fraction ?? 0;
+    $("loading-retry").hidden = fraction !== null;
+}
+
+let stallMs = 15000; // give up on a download when nothing at all has arrived for this long
 
 class MixPlayer {
     constructor(file) {
@@ -330,35 +415,75 @@ class StemPlayer {
         this.output.connect(this.ctx.destination);
         // iOS: play even when the ring/silent switch is on silent
         if (navigator.audioSession) navigator.audioSession.type = "playback";
-        this.ready = this.load(files);
+        this.files = files;
+        this.ready = null; // loading waits for the first play, to spare people's phone data
     }
-    async load(files) {
+    async load() {
+        // After a failure, only what's missing
+        const missing = this.files.filter((f) => !this.voices.has(f.id));
+        const total = missing.reduce((sum, f) => sum + f.size, 0);
+        const got = new Map();
+        // A lost connection often just goes quiet instead of failing. Watch all the
+        // downloads as one, since some wait their turn while others run.
+        const abort = new AbortController();
+        let lastByte = Date.now();
+        const watchdog = setInterval(() => {
+            if (this.dead || Date.now() - lastByte > stallMs) abort.abort();
+        }, 500);
+        const progress = () => {
+            lastByte = Date.now();
+            const bytes = [...got.values()].reduce((a, b) => a + b, 0);
+            if (!this.dead && bytes < total) showLoading("Downloading parts…", `${fmtSize(bytes)} of ${fmtSize(total)}`, bytes / total);
+        };
+        showLoading("Downloading parts…", fmtSize(total), 0);
+        // Download together, but decode one at a time to keep memory down
+        const downloads = missing.map((f) =>
+            this.download(f, abort.signal, (bytes) => { got.set(f.id, bytes); progress(); }).catch((err) => console.warn(f.name, err.message)));
+        Promise.all(downloads).then(() => clearInterval(watchdog));
         const failed = [];
-        for (const [i, file] of files.entries()) {
+        for (const [i, file] of missing.entries()) {
+            const data = await downloads[i];
             if (this.dead) return;
-            $("load-status").textContent = `Loading stems ${i + 1}/${files.length}…`;
+            if (got.size === missing.length && [...got.values()].reduce((a, b) => a + b, 0) >= total)
+                showLoading("Getting parts ready…", `${i + 1} of ${missing.length}`, 1);
             try {
-                this.voices.set(file.id, await this.decode(file));
-            } catch (err) {
-                if (this.dead) return;
-                console.error(err);
+                if (!data) throw new Error("not downloaded");
+                this.voices.set(file.id, await this.decode(data));
+            } catch {
                 failed.push(file.name);
             }
+            if (this.dead) return;
         }
-        if (this.dead) return;
+        if (failed.length) {
+            this.wanted = false;
+            this.ready = null; // so the next play tries again
+            showLoading(`Couldn't download ${failed.join(", ")}`, "Check your connection.", null);
+            return;
+        }
         this.output.gain.value = Math.min(1, 0.98 / this.summedPeak());
         this.loaded = true;
-        $("load-status").textContent = failed.length ? `Couldn't load: ${failed.join(", ")}` : "";
         this.applyGains();
+        showLoading(null);
     }
-    async decode(file) {
-        let res = await fetch(file.url);
+    async download(file, signal, onProgress) {
+        let res = await fetch((fileById(file.id) || file).url, { signal });
         if (res.status === 403) {
-            await refresh();
-            res = await fetch(fileById(file.id).url);
+            await refresh(); // the signed URL had expired
+            res = await fetch(fileById(file.id).url, { signal });
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const decoded = await this.ctx.decodeAudioData(await res.arrayBuffer());
+        const chunks = [];
+        let bytes = 0;
+        for (const reader = res.body.getReader(); ; ) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            onProgress((bytes += value.length));
+        }
+        return new Blob(chunks).arrayBuffer();
+    }
+    async decode(data) {
+        const decoded = await this.ctx.decodeAudioData(data);
         // Same length for all, or a shorter stem would loop early and drift off
         const length = Math.ceil(this.duration * this.ctx.sampleRate);
         const channels = isPhone ? 1 : decoded.numberOfChannels;
@@ -405,9 +530,9 @@ class StemPlayer {
     async play() {
         this.wanted = true;
         const resumed = this.ctx.resume(); // must be called inside the tap on iOS
-        await this.ready;
+        await (this.ready ||= this.load());
         await resumed;
-        if (!this.wanted || this.dead || this.playing) return;
+        if (!this.wanted || !this.loaded || this.dead || this.playing) return;
         if (this.offset >= this.duration) this.offset = 0;
         if (loop && (this.offset < loop.start || this.offset >= loop.end)) this.offset = loop.start;
         this.start();
@@ -464,7 +589,7 @@ class StemPlayer {
         this.stop();
         this.voices.clear();
         this.ctx.close();
-        $("load-status").textContent = "";
+        showLoading(null);
     }
 }
 
@@ -493,8 +618,9 @@ function listenTo(nextMix, nextMode, { keepTime = true } = {}) {
 
 // Stay on the open mix if it still exists, else go to the newest
 function checkSource() {
-    if (!mixes().some((m) => m.id === mixId)) listenTo(mixes()[0]?.id || "", "mix", { keepTime: false });
-    else if (mode === "stems" && checkSource.stems !== ofKind("stem").map((f) => f.id).join()) listenTo(mixId, "stems");
+    const busy = mode === "mix" && player?.playing; // don't cut in while it's playing
+    if (!mixes().some((m) => m.id === mixId)) listenTo(mixes()[0]?.id || "", "stems", { keepTime: false });
+    else if (!wantOriginal && !busy && checkSource.stems !== ofKind("stem").map((f) => f.id).join()) listenTo(mixId, "stems");
 }
 
 function seek(t) {
@@ -521,6 +647,45 @@ function togglePlay() {
     else player.play();
 }
 
+// The song split up at its markers. Sections with the same name share a colour.
+let sections = [];
+function findSections() {
+    const markers = inMix(track.markers).filter((m) => m.time < duration());
+    const key = (m) => m.name.toLowerCase().replace(/[\s\d]+$/, "");
+    const names = [...new Set(markers.map(key))];
+    sections = markers.map((m, i) => ({
+        name: m.name, start: m.time, end: markers[i + 1]?.time ?? duration(),
+        colour: COLOURS[names.indexOf(key(m)) % COLOURS.length],
+    }));
+    if (sections[0]?.start > 0.5) sections.unshift({ name: "", start: 0, end: sections[0].start });
+}
+const sectionAt = (t) => sections.find((s) => t >= s.start && t < s.end);
+
+function toggleLoop() {
+    if (loop) return setLoop(null);
+    const s = player && sectionAt(player.time);
+    if (!s) return;
+    setLoop({ start: s.start, end: s.end });
+    player.play();
+}
+
+let shownSection;
+function showSection(t) {
+    const s = sectionAt(t);
+    const key = loop ? loop : s;
+    if (key === shownSection) return;
+    shownSection = key;
+    const button = $("loop");
+    button.hidden = !loop && !s;
+    button.className = loop ? "on" : "";
+    button.setAttribute("aria-pressed", String(!!loop));
+    const looped = loop && sections.find((x) => Math.abs(x.start - loop.start) < 0.05 && Math.abs(x.end - loop.end) < 0.05);
+    if (loop) button.replaceChildren(icon("repeat"), ` Looping ${looped?.name || `${fmt(loop.start)}–${fmt(loop.end)}`} · Stop`);
+    else if (s) button.replaceChildren(icon("repeat"), ` Loop ${s.name || "this bit"}`);
+    $("loop-hint").hidden = !!loop;
+    for (const el of document.querySelectorAll(".section")) el.classList.toggle("current", s === sections[el.dataset.index]);
+}
+
 function tick() {
     if (player && track) {
         player.checkLoop();
@@ -528,13 +693,20 @@ function tick() {
         const t = player.time;
         document.documentElement.style.setProperty("--play", duration() ? Math.min(1, t / duration()) : 0);
         const label = `${fmt(t)} / ${fmt(duration())}`;
-        if ($("time").textContent !== label) $("time").textContent = label;
-        const icon = player.playing ? "❚❚" : player.wanted ? "…" : "▶";
-        if ($("play").textContent !== icon) {
-            $("play").textContent = icon;
+        if ($("time").textContent !== label) {
+            $("time").textContent = label;
+            $("wave").setAttribute("aria-valuenow", Math.floor(t));
+            $("wave").setAttribute("aria-valuemax", Math.floor(duration()));
+            $("wave").setAttribute("aria-valuetext", label);
+        }
+        const face = player.playing ? "pause" : player.wanted ? "more" : "play";
+        if ($("play").dataset.face !== face) {
+            $("play").dataset.face = face;
+            $("play").replaceChildren(icon(face));
             $("play").setAttribute("aria-label", player.wanted ? "Pause" : "Play");
         }
         showBubble(t);
+        showSection(t);
         if (composerTime === null && $("composer-time").textContent !== fmt(t)) $("composer-time").textContent = fmt(t);
     }
     requestAnimationFrame(tick);
@@ -542,9 +714,8 @@ function tick() {
 
 // ── Stem mute / solo ────────────────────────────────────────────────────────
 
-const settingsFor = (id) => ({ mute: false, solo: false, volume: 1, ...stemSettings[id] });
-const anySolo = () => ofKind("stem").some((f) => settingsFor(f.id).solo);
-const audible = (id) => (anySolo() ? settingsFor(id).solo : !settingsFor(id).mute);
+const settingsFor = (id) => ({ mute: false, volume: 1, ...stemSettings[id] });
+const audible = (id) => !settingsFor(id).mute;
 
 function changeStems(change) {
     for (const f of ofKind("stem")) stemSettings[f.id] = { ...settingsFor(f.id), ...change(f) };
@@ -553,7 +724,10 @@ function changeStems(change) {
     if (mode === "stems") {
         player.applyGains();
         drawMain();
-    } else listenTo(mixId, "stems"); // touching the stem mixer means you want to hear stems
+    } else {
+        wantOriginal = false;
+        listenTo(mixId, "stems");
+    } // touching the stem mixer means you want to hear stems
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────
@@ -567,11 +741,11 @@ function drawPeaks(canvas, peaks, color, widthFraction = 1) {
     const max = Math.max(...peaks, 1);
     const usable = w * widthFraction;
     const bar = 3 * ratio;
-    g.fillStyle = color;
     for (let x = 0; x < usable; x += bar) {
         const from = Math.floor((x / usable) * peaks.length);
         const to = Math.max(from + 1, Math.floor(((x + bar) / usable) * peaks.length));
         const size = Math.max(ratio, (Math.max(...peaks.slice(from, to)) / max) * height * 0.92);
+        g.fillStyle = typeof color === "function" ? color(x / usable) : color;
         g.fillRect(x, (height - size) / 2, bar - ratio, size);
     }
 }
@@ -588,24 +762,28 @@ function drawMain() {
             }
         }
     } else if (mixId) peaks = fileById(mixId).peaks;
-    drawPeaks($("wave-canvas"), peaks, accent());
+    const plain = accent();
+    drawPeaks($("wave-canvas"), peaks, (at) => sectionAt(at * duration())?.colour || plain);
 }
 
+const partColour = (parts, f) => COLOURS[parts.findIndex((p) => p.id === f.id) % COLOURS.length];
+
 function drawStems() {
+    const parts = ofKind("stem");
     const longest = Math.max(0, ...ofKind("stem").map((f) => f.duration));
     for (const canvas of document.querySelectorAll(".stem canvas")) {
         const f = fileById(canvas.dataset.id);
-        if (f) drawPeaks(canvas, f.peaks, accent(), f.duration / longest);
+        if (f) drawPeaks(canvas, f.peaks, partColour(parts, f), f.duration / longest);
     }
 }
 
 function renderLoop() {
+    shownSection = undefined; // redraw the button on the next tick
     const region = $("loop-region");
-    region.hidden = $("clear-loop").hidden = !loop;
+    region.hidden = !loop;
     if (!loop) return;
-    region.style.left = `${(loop.start / duration()) * 100}%`;
-    region.style.width = `${((loop.end - loop.start) / duration()) * 100}%`;
-    $("clear-loop").textContent = `⟲ ${fmt(loop.start)}–${fmt(loop.end)} ✕`;
+    region.style.left = `${percent(loop.start)}%`;
+    region.style.width = `${percent(loop.end) - percent(loop.start)}%`;
 }
 
 const percent = (t) => (duration() ? Math.min(100, (t / duration()) * 100) : 0);
@@ -614,51 +792,49 @@ const hueOf = (name) => [...name].reduce((sum, ch) => (sum * 31 + ch.codePointAt
 const avatar = (tag, name, props = {}) =>
     h(tag, { textContent: [...name][0].toUpperCase(), ...props, className: `avatar ${props.className || ""}`, style: `background:hsl(${hueOf(name)} 45% 38%);${props.style || ""}` });
 
+let notesOpen = false;
+
 // Everything that depends on which mix is open
 function renderMix() {
     renderPlayer();
     renderComments();
     renderStems();
+    renderMixes();
 }
 
 function renderPlayer() {
     const mix = mixId && fileById(mixId);
     const all = mixes();
-    $("versions").hidden = all.length < 2;
-    $("versions").replaceChildren(...all.map((m) => {
-        const open = live(track.comments).filter((c) => c.mixId === m.id && !c.done).length;
-        return h("button", {
-            className: m.id === mixId ? "on" : "", textContent: m.name + (open ? ` · ${open}` : ""),
-            title: open ? plural(open, "open comment") : "", "aria-pressed": String(m.id === mixId),
-            onclick: () => m.id !== mixId && listenTo(m.id, mode),
-        });
-    }));
-    $("modes").hidden = !ofKind("stem").length;
-    for (const m of ["mix", "stems"]) {
-        $(`mode-${m}`).className = mode === m ? "on" : "";
-        $(`mode-${m}`).setAttribute("aria-pressed", String(mode === m));
-    }
+    $("back-to-parts").hidden = mode === "stems" || !ofKind("stem").length;
     $("play").disabled = $("add-marker").disabled = !mix;
-    for (const el of $("composer").elements) el.disabled = !mix;
+    for (const el of [...$("composer").elements, ...$("react").children]) el.disabled = !mix;
+    $("transport").hidden = $("timeline").hidden = $("say").hidden = !mix;
     $("no-mix").hidden = !!mix;
     $("notes").hidden = $("tempo").hidden = !mix;
-    $("tempo").textContent = mix?.bpm ? `${mix.bpm} BPM` : "Set tempo";
+    $("tempo").replaceChildren(icon("music"), mix?.bpm ? ` ${mix.bpm} BPM` : " Set tempo");
     if (mix) {
         $("notes-text").textContent = mix.description || "Add notes about this mix…";
         $("notes-text").className = mix.description ? "" : "dim";
+        $("notes").classList.toggle("open", notesOpen);
+        const long = notesOpen || $("notes-text").scrollHeight > $("notes-text").clientHeight + 2;
+        $("more-notes").hidden = !long;
+        $("more-notes").textContent = notesOpen ? "Show less" : "Read more";
+        $("more-notes").setAttribute("aria-expanded", String(notesOpen));
     }
 
     const markers = inMix(track.markers);
     const total = duration();
-    $("marker-strip").replaceChildren(
-        ...markers.map((m, i) => {
-            const end = markers[i + 1]?.time ?? total;
-            return h("div", { className: "marker", style: `left:${percent(m.time)}%;max-width:${Math.max(0, percent(end) - percent(m.time))}%` },
-                h("button", { textContent: m.name, title: `${m.name} (${fmt(m.time)})`, onclick: () => seek(m.time) }),
-                h("button", { textContent: "⟲", title: `Loop ${m.name}`, "aria-label": `Loop ${m.name}`, onclick: () => { setLoop({ start: m.time, end }); player.play(); } }));
-        }),
-    );
-    if (mix && !markers.length) $("marker-strip").append(h("span", { className: "dim", textContent: "No markers yet" }));
+    findSections();
+    $("marker-strip").replaceChildren(...sections.map((s, i) => {
+        if (!s.name) return "";
+        const el = h("button", {
+            className: "section", style: `left:${percent(s.start)}%;width:${percent(s.end) - percent(s.start)}%;background:${s.colour}`,
+            textContent: s.name, title: `${s.name}, ${fmt(s.start)}`, "aria-label": `Jump to ${s.name}, ${fmt(s.start)}`, onclick: () => seek(s.start),
+        });
+        el.dataset.index = i;
+        return el;
+    }));
+    if (mix && !markers.length) $("marker-strip").append(h("span", { className: "dim", textContent: "Add markers to name each bit of the song, like Verse and Chorus" }));
     $("marker-lines").replaceChildren(...markerLines());
     $("edit-markers").hidden = !markers.length;
     const other = all.find((m) => m.id !== mixId && live(track.markers).some((k) => k.mixId === m.id));
@@ -669,14 +845,18 @@ function renderPlayer() {
     }
 
     $("pins").replaceChildren(
-        ...inMix(track.comments).map((c) => avatar("button", c.by, {
-            className: `pin${c.done ? " done" : ""}`,
+        ...inMix(track.comments).map((c) => {
+            const pin = avatar("button", c.by, {
+            className: `pin${c.done ? " done" : ""}${isReaction(c) ? " reaction" : ""}`,
             style: `left:${percent(c.time)}%`,
-            "aria-label": `Comment by ${c.by} at ${fmt(c.time)}: ${c.text}`,
+            "aria-label": `Comment by ${c.by} at ${fmt(c.time)}: ${REACTIONS[c.text]?.[1] || c.text}`,
             onclick: () => goToComment(c),
             onpointerenter: (e) => e.pointerType === "mouse" && (hovered = c.id),
             onpointerleave: () => (hovered = null),
-        })),
+            });
+            if (isReaction(c)) pin.replaceChildren(reactionIcon(c.text));
+            return pin;
+        }),
     );
     bubbleFor = null;
     renderLoop();
@@ -694,8 +874,9 @@ function showBubble(t) {
     bubbleFor = key;
     const bubble = $("bubble");
     bubble.style.visibility = c ? "visible" : "hidden";
+    $("loop-hint").style.visibility = c ? "hidden" : "visible"; // they share a spot
     if (!c) return;
-    bubble.replaceChildren(h("b", { textContent: c.by }), ` ${c.text}`);
+    bubble.replaceChildren(h("b", { textContent: c.by }), " ", isReaction(c) ? reactionIcon(c.text) : c.text);
     // Slides from left- to right-aligned so it never runs off either edge
     bubble.style.left = `${percent(c.time)}%`;
     bubble.style.transform = `translateX(-${percent(c.time)}%)`;
@@ -710,70 +891,100 @@ function goToComment(c) {
 
 function renderComments() {
     $("comments").replaceChildren(
-        ...inMix(track.comments).map((c) => {
+        ...inMix(track.comments).filter((c) => !isReaction(c)).map((c) => {
             const el = h("div", { className: `item comment${c.done ? " done" : ""}` },
                 avatar("span", c.by),
                 h("div", { className: "grow" },
                     h("div", { className: "dim" }, `${c.by} at `, h("button", { className: "link time", textContent: fmt(c.time), title: "Jump here", onclick: () => goToComment(c) }), ` · ${fmtDate(c.createdAt)}`),
                     h("p", { textContent: c.text })),
-                h("div", { className: "row" },
-                    h("button", { className: "quiet", textContent: c.done ? "Reopen" : "Done", onclick: () => edit({ op: "update", type: "comments", id: c.id, fields: { done: !c.done } }) }),
-                    h("button", { className: "quiet", textContent: "Edit", onclick: () => editComment(c) }),
-                    h("button", { className: "quiet", textContent: "Delete", onclick: () => remove("comments", c, "Comment") })));
+                menu(`comment by ${c.by}`,
+                    ["check", c.done ? "Not done yet" : "Mark as done", () => edit({ op: "update", type: "comments", id: c.id, fields: { done: !c.done } })],
+                    ["pencil", "Edit", () => editComment(c)],
+                    ["trash", "Delete", () => remove("comments", c, "Comment")]));
             el.dataset.comment = c.id;
             return el;
         }),
     );
+    $("reactions").replaceChildren(...inMix(track.comments).filter(isReaction).map((c) => {
+        const el = h("span", { className: "reaction-chip" },
+            h("button", { title: "Jump here", "aria-label": `${REACTIONS[c.text]?.[1] || c.text}, ${c.by} at ${fmt(c.time)}`, onclick: () => goToComment(c) }, reactionIcon(c.text), ` ${c.by}, ${fmt(c.time)}`),
+            h("button", { title: "Remove", "aria-label": `Remove ${c.by}'s reaction at ${fmt(c.time)}`, onclick: () => remove("comments", c, "Reaction") }, icon("close")));
+        el.dataset.comment = c.id;
+        return el;
+    }));
+}
+
+// Less common actions live behind a "⋯" button. Each item: [icon, label, action or link maker]
+function menu(what, ...items) {
+    const el = h("details", { className: "menu" },
+        h("summary", { title: "More", "aria-label": `More for ${what}` }, icon("more")),
+        h("div", {}, ...items.filter(Boolean).map(([name, label, action, link]) => {
+            const content = [icon(name), ` ${label}`];
+            if (!link) return h("button", { onclick: () => { el.open = false; action(); } }, ...content);
+            // Signed links go stale, so use the latest one when clicked
+            return h("a", { href: action(), ...link, onclick: (e) => { e.currentTarget.href = action(); el.open = false; } }, ...content);
+        })));
+    return el;
 }
 
 function fileActions(f) {
-    return h("div", { className: "row stem-actions" },
-        h("a", {
-            href: f.downloadUrl, textContent: "Download", className: "dim",
-            onclick: (e) => (e.currentTarget.href = fileById(f.id).downloadUrl), // latest signed URL
-        }),
-        h("button", { className: "quiet", textContent: "Edit", onclick: () => editFile(f) }),
-        h("button", { className: "quiet", textContent: "Delete", onclick: () => remove("files", f, f.name) }));
+    const opens = f.kind === "file" && /\.(pdf|png|jpe?g|txt|mp3|m4a)$/i.test(f.filename);
+    return menu(f.name,
+        f.kind === "mix" && live(track.files).some((s) => s.kind === "stem" && s.mixId === f.id) && ["headphones", "Play original mix", () => {
+            wantOriginal = true;
+            listenTo(f.id, "mix");
+            player.play();
+            $("player").scrollIntoView({ behavior: "smooth" });
+        }],
+        opens && ["eye", "Open", () => fileById(f.id).url, { target: "_blank", rel: "noopener" }],
+        ["download", "Download", () => fileById(f.id).downloadUrl, {}],
+        ["pencil", "Edit", () => editFile(f)],
+        ["trash", "Delete", () => remove("files", f, f.name)]);
 }
 
 function renderStems() {
     const stems = ofKind("stem");
     $("stems").replaceChildren(
         ...stems.map((f) => {
-            const s = settingsFor(f.id);
-            const toggle = (key, label, word) =>
-                h("button", {
-                    className: s[key] ? "on" : "", textContent: label, title: word,
-                    "aria-label": `${word} ${f.name}`, "aria-pressed": String(s[key]),
-                    onclick: () => changeStems((o) => (o.id === f.id ? { [key]: !s[key] } : {})),
-                });
+            const on = audible(f.id);
+            const alone = on && stems.length > 1 && stems.every((o) => o.id === f.id || !audible(o.id));
             const canvas = h("canvas");
             canvas.dataset.id = f.id;
-            return h("div", { className: `item stem${audible(f.id) ? "" : " silent"}` },
-                h("div", { className: "toggles" }, toggle("mute", "M", "Mute"), toggle("solo", "S", "Solo")),
-                h("div", { className: "name" },
-                    h("div", {}, f.name + " ", f.status !== "final" && h("span", { className: `badge ${f.status}`, textContent: STATUS[f.status] })),
-                    f.description && h("div", { className: "dim", textContent: f.description })),
+            return h("div", { className: `item stem${on ? "" : " silent"}`, style: `--part:${partColour(stems, f)}` },
+                h("button", {
+                    className: "part", "aria-pressed": String(on), "aria-label": `${f.name}, ${on ? "on" : "off"}`,
+                    title: on ? "Turn off, to play it yourself" : "Turn on",
+                    onclick: () => changeStems((o) => (o.id === f.id ? { mute: on } : {})),
+                },
+                    f.name, h("small", { textContent: on ? "On" : "Off" })),
                 h("div", { className: "stem-wave" }, canvas, ...markerLines(), h("div", { className: "playhead" })),
                 h("div", { className: "row stem-actions" },
+                    h("button", {
+                        className: alone ? "on" : "", textContent: "Solo", "aria-pressed": String(alone), title: "Hear this part on its own", "aria-label": `Solo ${f.name}`,
+                        onclick: () => changeStems((o) => ({ mute: !alone && o.id !== f.id })),
+                    }),
                     h("input", {
-                        type: "range", min: 0, max: 1, step: 0.01, value: s.volume, "aria-label": `Volume of ${f.name}`,
+                        type: "range", min: 0, max: 1, step: 0.01, value: settingsFor(f.id).volume, title: "Volume", "aria-label": `Volume of ${f.name}`,
                         oninput: (e) => {
                             stemSettings[f.id] = { ...settingsFor(f.id), volume: Number(e.target.value) };
                             store.set(`band-stems-${track.id}`, stemSettings);
                             if (mode === "stems") player.applyGains();
                         },
                     }),
-                    fileActions(f)));
+                    fileActions(f)),
+                (f.status !== "final" || f.description) && h("div", { className: "stem-note dim" },
+                    f.status !== "final" && h("span", { className: `badge ${f.status}`, textContent: STATUS[f.status] }),
+                    f.description && ` ${f.description}`));
         }),
     );
-    if (!stems.length) $("stems").append(h("p", { className: "empty", textContent: mixId ? `Up to ${MAX_STEMS} MP3 or M4A stems for this mix, all bounced from the same start point.` : "Add a mix first, then its stems." }));
+    if (!stems.length) $("stems").append(h("p", { className: "empty", textContent: mixId ? "No separate parts yet. Add a recording of each instrument and everyone can turn theirs off and play along." : "Add a mix first, then its parts." }));
 
     const mix = mixId && fileById(mixId);
-    $("stems-heading").textContent = mix && mixes().length > 1 ? `Stems for ${mix.name}` : "Stems";
+    $("stems-heading").textContent = mix && mixes().length > 1 ? `Parts for ${mix.name}` : "Parts";
     $("add-stems").disabled = !mix;
+    $("stems-help").hidden = !stems.length;
     $("mute-placeholders").hidden = !stems.some((f) => f.status === "placeholder");
-    $("reset-stems").hidden = !stems.some((f) => settingsFor(f.id).mute || settingsFor(f.id).solo);
+    $("reset-stems").hidden = !stems.some((f) => settingsFor(f.id).mute);
 
     const lengths = stems.map((f) => f.duration);
     const uneven = stems.length > 1 && Math.max(...lengths) - Math.min(...lengths) > 0.5;
@@ -782,19 +993,40 @@ function renderStems() {
     drawStems();
 }
 
+const fileRow = (f, ...extra) => h("div", { className: "item row" },
+    h("div", { className: "grow" },
+        f.name + " ",
+        h("span", { className: "dim", textContent: `${fmtSize(f.size)} · ${f.by} · ${fmtDay(fileDay(f))}` }),
+        f.description && h("p", { className: "dim", textContent: f.description })),
+    ...extra,
+    fileActions(f));
+
+// The one place to switch between mixes
+function renderMixes() {
+    const all = mixes();
+    $("mix-count").textContent = all.length || "";
+    $("mixes").replaceChildren(...all.map((m) => {
+        const open = live(track.comments).filter((c) => c.mixId === m.id && !c.done && !isReaction(c)).length;
+        const current = m.id === mixId;
+        return fileRow(m,
+            open > 0 && h("span", { className: "dim", textContent: plural(open, "open comment") }),
+            h("button", {
+                className: `open-mix${current ? " on" : ""}`, textContent: current ? "Showing" : "Show this mix",
+                "aria-label": `${current ? "Showing" : "Show"} ${m.name}`, "aria-pressed": String(current),
+                onclick: () => {
+                    wantOriginal = false;
+                    if (!current) listenTo(m.id, "stems");
+                    $("player").scrollIntoView({ behavior: "smooth" });
+                },
+            }));
+    }));
+    if (!all.length) $("mixes").append(h("p", { className: "empty", textContent: "MP3 or M4A. Each mix keeps its own parts, markers, comments and notes." }));
+}
+
 function renderFiles() {
-    const row = (f) => h("div", { className: "item row" },
-        h("div", { className: "grow" },
-            f.name + " ",
-            h("span", { className: "dim", textContent: `${fmtSize(f.size)} · ${f.by} · ${fmtDate(f.createdAt)}` }),
-            f.description && h("p", { className: "dim", textContent: f.description })),
-        f.kind === "file" && /\.(pdf|png|jpe?g|txt|mp3|m4a)$/i.test(f.filename) &&
-            h("a", { href: f.url, target: "_blank", rel: "noopener", className: "dim", textContent: "Open", onclick: (e) => (e.currentTarget.href = fileById(f.id).url) }),
-        fileActions(f));
-    $("mixes").replaceChildren(...mixes().map(row));
-    if (!mixes().length) $("mixes").append(h("p", { className: "empty", textContent: "MP3 or M4A. Each mix keeps its own stems, markers, comments and notes." }));
-    const files = ofKind("file").reverse();
-    $("files").replaceChildren(...files.map(row));
+    $("file-count").textContent = ofKind("file").length || "";
+    const files = ofKind("file").sort(newestFirst);
+    $("files").replaceChildren(...files.map((f) => fileRow(f)));
     if (!files.length) $("files").append(h("p", { className: "empty", textContent: "PDFs, charts, WAVs, whole sessions. Zip session folders first." }));
 
     const gone = track.files.filter((f) => f.deletedAt);
@@ -878,6 +1110,7 @@ async function editFile(f) {
     const answer = await ask("Edit", [{ fields: [
         { name: "name", label: "Name", value: f.name, required: true },
         { name: "description", label: f.kind === "mix" ? "Notes about this mix" : "Description", value: f.description, long: true },
+        ...(f.kind === "stem" ? [] : [{ name: "date", label: "Date", value: fileDay(f), date: true }]),
         ...(f.kind === "stem" ? [{ name: "status", label: "Is this the real part?", value: f.status, options: STATUS }] : []),
     ] }]);
     if (answer) edit({ op: "update", type: "files", id: f.id, fields: answer[0] });
@@ -915,6 +1148,16 @@ async function addComment() {
     }
 }
 
+async function react(emoji) {
+    if (!player) return;
+    const before = track;
+    const time = player.time;
+    if (!(await edit({ op: "add", type: "comments", fields: { text: emoji, time, mixId } }))) return;
+    const known = new Set(before.comments.map((c) => c.id));
+    const mine = track.comments.find((c) => !known.has(c.id) && c.text === emoji && c.by === (me.name || "Someone"));
+    toast(`${REACTIONS[emoji][1]}, at ${fmt(time)}`, mine && { label: "Undo", run: () => remove("comments", mine, "Reaction") });
+}
+
 async function addMarker() {
     const time = player.time; // where you were when you pressed it
     const mix = mixId;
@@ -948,11 +1191,20 @@ async function viewLyrics(rev) {
 
 // Colours for a track's or project's own artwork. `path` is e.g. "tracks/<id>".
 async function editColours(path, artwork, done) {
-    const answer = await ask("Artwork colours", [{ fields: [
+    const asking = ask("Artwork colours", [{ fields: [
         { name: "accent", label: "Accent", value: artwork.accent, color: true },
         { name: "panel", label: "Panels (kept dark so text stays readable)", value: artwork.panel, color: true },
         { name: "art", label: "Artwork", options: { keep: "Keep", remove: "Remove" } },
     ] }]);
+    // Offer colours found in the artwork
+    const dialog = $("ask");
+    const image = h("img", { crossOrigin: "anonymous", src: artwork.url });
+    image.decode().then(() => {
+        const input = dialog.querySelector("input");
+        dialog.querySelector("h2").after(h("div", { className: "row swatches" }, "From your artwork:", ...paletteFrom(image).choices.map((c) =>
+            h("button", { type: "button", style: `background:${c}`, title: c, "aria-label": `Use ${c}`, onclick: () => (input.value = c) }))));
+    }).catch(() => {}); // the pickers still work without it
+    const answer = await asking;
     if (!answer) return;
     const { art, ...colours } = answer[0];
     try {
@@ -973,7 +1225,8 @@ async function setArtwork(path, file, done) {
         g.fillStyle = "#000"; // behind transparent images
         g.fillRect(0, 0, canvas.width, canvas.height);
         g.drawImage(image, 0, 0, canvas.width, canvas.height);
-        colours = paletteFrom(canvas);
+        const { accent, panel } = paletteFrom(canvas);
+        colours = { accent, panel };
         blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
     } catch {
         return toast("Your browser can't read that image. Try a JPEG or PNG.");
@@ -1110,7 +1363,7 @@ function startUpload(path, file, meta, done) {
             const parts = [...etags].sort((a, b) => a[0] - b[0]).map(([n, etag]) => ({ n, etag }));
             done(await call(`${base}/${session.fileId}/complete`, {
                 uploadId: session.uploadId, parts, file: { ...meta, ...audio, filename: file.name, size: file.size },
-            }));
+            }), session.fileId);
             row.remove();
             toast(`${meta.name} uploaded`);
         } catch (err) {
@@ -1141,8 +1394,8 @@ const trackName = (filename) => filename.replace(/\.[^.]+$/, "").split(" - ").po
 const LENGTH_TOLERANCE = 0.1;
 
 const explainStems = () =>
-    ask("Add stems", [], "Choose files",
-        `Stems need to be exactly the same length as the mix, "${fileById(mixId).name}" (${fmtExact(fileById(mixId).duration)}), or they'll play out of time.\n\nBounce every stem from the same start and end point as the mix, even if a part is silent for most of it. MP3 or M4A.`);
+    ask("Add parts (stems)", [], "Choose files",
+        `Add one recording per instrument. Each needs to be exactly the same length as the mix, "${fileById(mixId).name}" (${fmtExact(fileById(mixId).duration)}), or they'll play out of time.\n\nBounce every part from the same start and end point as the mix, even if a part is silent for most of it. MP3 or M4A.`);
 
 // Says what's wrong and returns false if any stem doesn't match its mix
 async function stemsMatch(files, mix) {
@@ -1174,19 +1427,20 @@ async function addFiles(kind, files) {
         if (!forMix) return toast("Add a mix first, then its stems.");
         if (!(await stemsMatch(files, fileById(forMix))) || track?.id !== path.slice(7)) return;
     }
-    const answers = await ask({ mix: "Add mix", stem: "Add stems", file: "Add files" }[kind], files.map((f) => ({
+    const answers = await ask({ mix: "Add mix", stem: "Add parts", file: "Add files" }[kind], files.map((f) => ({
         heading: `${f.name} (${fmtSize(f.size)})`,
         fields: [
             { name: "name", label: "Name", required: true, value: kind === "file" ? f.name : trackName(f.name) },
             kind === "mix"
                 ? { name: "description", label: "Notes about this mix (optional)", long: true, placeholder: "e.g. drums from the original recordings, bass is a placeholder" }
-                : { name: "description", label: "Description (optional)" },
+                : { name: "description", label: "Description (optional)", long: kind === "file" },
+            ...(kind === "stem" ? [] : [{ name: "date", label: "Date", value: dayOf(new Date()), date: true }]),
         ],
     })), "Upload");
-    answers?.forEach((meta, i) => startUpload(path, files[i], { ...meta, kind, mixId: forMix }, (next) => {
+    answers?.forEach((meta, i) => startUpload(path, files[i], { ...meta, kind, mixId: forMix }, (next, fileId) => {
         applyTrack(next);
         // Show a mix you've just added
-        if (kind === "mix" && track?.id === next.id) listenTo(mixes()[0].id, "mix", { keepTime: false });
+        if (kind === "mix" && track?.id === next.id) listenTo(fileId, "stems", { keepTime: false });
     }));
 }
 
@@ -1194,7 +1448,7 @@ async function addFiles(kind, files) {
 
 const show = (id) => ["missing", "band-view", "track-view"].forEach((v) => ($(v).hidden = v !== id));
 
-const thumb = (artwork) => (artwork ? h("img", { src: artwork.url, alt: "", loading: "lazy" }) : h("span", { className: "no-art", textContent: "♪" }));
+const thumb = (artwork) => (artwork ? h("img", { src: artwork.url, alt: "", loading: "lazy" }) : h("span", { className: "no-art" }, icon("music")));
 
 // The band's front page, or one project when `project` is set
 function renderList(band) {
@@ -1287,6 +1541,9 @@ async function navigate() {
     player = track = project = loop = lyricsBase = composerTime = hovered = null;
     mixId = "";
     mode = "mix";
+    wantOriginal = false;
+    notesOpen = false;
+    sections = [];
     $("composer-text").value = $("lyrics").value = "";
     $("band-name").href = `#${code}`;
     try {
@@ -1317,15 +1574,35 @@ async function navigate() {
 
 // ── Wiring ──────────────────────────────────────────────────────────────────
 
+for (const el of document.querySelectorAll("[data-icon]")) el.replaceWith(icon(el.dataset.icon));
 $("me").onclick = askMe;
 $("play").onclick = togglePlay;
-$("clear-loop").onclick = () => setLoop(null);
-$("mode-mix").onclick = () => mode !== "mix" && listenTo(mixId, "mix");
-$("mode-stems").onclick = () => mode !== "stems" && listenTo(mixId, "stems");
+$("loop").onclick = toggleLoop;
+$("loading-retry").onclick = () => player?.play();
+$("more-notes").onclick = () => {
+    notesOpen = !notesOpen;
+    renderPlayer();
+};
+$("react").append(...Object.entries(REACTIONS).map(([emoji, [, label]]) =>
+    h("button", { type: "button", title: label, "aria-label": `React: ${label}`, onclick: () => react(emoji) }, reactionIcon(emoji))));
+// One menu open at a time; choosing something, clicking elsewhere or Escape closes it
+addEventListener("click", (e) => {
+    for (const el of document.querySelectorAll(".menu[open]")) if (!el.contains(e.target) || e.target.closest(".menu > div")) el.open = false;
+});
+addEventListener("keydown", (e) => {
+    const open = e.key === "Escape" && document.querySelector(".menu[open]");
+    if (!open) return;
+    open.open = false;
+    open.querySelector("summary").focus();
+});
+$("back-to-parts").onclick = () => {
+    wantOriginal = false;
+    listenTo(mixId, "stems");
+};
 $("edit-notes").onclick = editNotes;
 $("tempo").onclick = editTempo;
-$("mute-placeholders").onclick = () => changeStems((f) => ({ mute: f.status === "placeholder" || settingsFor(f.id).mute, solo: false }));
-$("reset-stems").onclick = () => changeStems(() => ({ mute: false, solo: false }));
+$("mute-placeholders").onclick = () => changeStems((f) => ({ mute: f.status === "placeholder" || settingsFor(f.id).mute }));
+$("reset-stems").onclick = () => changeStems(() => ({ mute: false }));
 $("save-lyrics").onclick = saveLyrics;
 $("lyrics").oninput = lyricsChanged;
 

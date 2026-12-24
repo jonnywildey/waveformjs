@@ -134,6 +134,17 @@ test("tempo is per mix, and new mixes start with the last one's", async () => {
   assert.equal(files[1].id, second);
 });
 
+test("files can be dated, defaulting to today", async () => {
+  const { id } = await track();
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal((await upload(id)).files[0].date, today);
+  const { files } = await upload(id, { date: "2019-03-02" });
+  assert.equal(files[1].date, "2019-03-02");
+  const set = (date) => edit(id, { op: "update", type: "files", id: files[1].id, fields: { date } });
+  assert.equal((await set("2020-02-29")).files[1].date, "2020-02-29");
+  for (const bad of ["2021-02-29", "yesterday", "", null]) assert.equal((await set(bad)).status, 400);
+});
+
 test("every lyrics version is kept and readable", async () => {
   const { id } = await track();
   await edit(id, { op: "lyrics", text: "one", baseRev: 0 });
