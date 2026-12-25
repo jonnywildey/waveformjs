@@ -111,6 +111,24 @@ test("comments and markers need a moment and a mix", async () => {
   assert.deepEqual([comments[0].time, comments[0].mixId], [3, mixId]);
 });
 
+test("to-dos need no mix, and can be ticked, deleted and restored", async () => {
+  const { id } = await track();
+  const change = (op, extra) => edit(id, { op, type: "todos", ...extra });
+  assert.equal((await change("add", { fields: { text: "  " } })).status, 400);
+  assert.equal((await change("add", { fields: {} })).status, 400);
+  await change("add", { fields: { text: "Redo the vocals" } });
+  const { todos } = await change("add", { fields: { text: "Pick a name" } });
+  assert.deepEqual(todos.map((t) => [t.text, t.by]), [["Redo the vocals", "Jo"], ["Pick a name", "Jo"]]);
+  const open = async () => (await call("band")).tracks.find((t) => t.id === id).todos;
+  assert.equal(await open(), 2);
+  await change("update", { id: todos[0].id, fields: { done: true } });
+  assert.equal(await open(), 1);
+  await change("delete", { id: todos[1].id });
+  assert.equal(await open(), 0);
+  await change("restore", { id: todos[1].id });
+  assert.equal(await open(), 1);
+});
+
 test("markers copy to a new mix without touching the old one", async () => {
   const { id } = await track();
   const from = await mixFor(id);
@@ -182,10 +200,13 @@ test("tracks saved by the first version still open", async () => {
   const { value: old, etag } = await storage.getJson(key);
   delete old.projectId;
   delete old.lyricsHistory;
+  delete old.todos;
   old.files.push({ id: "s".repeat(16), kind: "stem", name: "Bass", filename: "b.mp3" });
   old.comments.push({ id: "c".repeat(16), text: "x", time: 1, by: "Jo", source: "stems" });
   await storage.putJson(key, old, etag);
+  assert.equal((await call("band")).status, 200);
   const t = await call(`tracks/${id}`);
+  assert.deepEqual(t.todos, []);
   assert.deepEqual([t.files[1].mixId, t.comments[0].mixId, t.projectId], [mix, mix, null]);
 });
 

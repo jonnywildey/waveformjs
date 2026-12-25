@@ -5,10 +5,16 @@
     --accent: #f0a04b;
     --on-accent: #0b0b0f;
     --panel: rgb(var(--panel-rgb));
-    --line: rgba(255, 255, 255, 0.13);
-    --field: rgba(255, 255, 255, 0.08);
+    --line: rgba(255, 255, 255, 0.1);
+    --field: rgba(255, 255, 255, 0.06);
     --text: #f0f0f4;
     --dim: rgba(255, 255, 255, 0.66);
+    /* Light comes from above: boxes float a little, wells are pressed in */
+    --float: inset 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -10px rgba(0, 0, 0, 0.4);
+    --raise: 0 1px 3px rgba(0, 0, 0, 0.18);
+    --well: inset 0 1px 4px rgba(0, 0, 0, 0.3);
+    --flat: 0 0 transparent;
+    --tint: var(--flat); /* the hover highlight, layered over a button's shadow */
     --play: 0; /* playhead position 0–1, set by projects.js */
 }
 * { box-sizing: border-box; }
@@ -17,15 +23,15 @@ html { background: var(--bg); }
 body {
     margin: 0;
     color: var(--text);
-    font: 17px/1.5 Fredoka, ui-rounded, system-ui, sans-serif;
+    font: 17px/1.5 Nunito, ui-rounded, system-ui, sans-serif;
 }
 /* A soft glow of the artwork's colours, darkened enough to read on */
 body::before, body::after { content: ""; position: fixed; inset: -60px; z-index: -1; }
 body::before { background: var(--art, radial-gradient(circle at 20% 10%, #43306b, transparent 55%), radial-gradient(circle at 85% 80%, #7a3b2e, transparent 50%)) center / cover, var(--bg); filter: blur(30px) saturate(1.5); }
 body::after { background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.68)); }
 a { color: inherit; }
-h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
-h2 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1.1rem; font-weight: 700; margin: 0; }
 p { margin: 0; }
 
 .top {
@@ -39,8 +45,9 @@ p { margin: 0; }
 main { max-width: 1100px; margin: 0 auto; padding: 20px 20px 140px; }
 #missing { text-align: center; color: var(--dim); padding-top: 120px; }
 section, .card {
-    background: rgba(var(--panel-rgb), 0.88);
-    background: color-mix(in srgb, rgba(var(--panel-rgb), 0.9) 90%, var(--accent));
+    background: rgba(var(--panel-rgb), 0.66);
+    background: color-mix(in srgb, rgba(var(--panel-rgb), 0.66) 92%, rgba(255, 255, 255, 0.5));
+    box-shadow: var(--float);
     border-radius: 20px; padding: 20px; margin-top: 18px;
 }
 .dropping { outline: 2px dashed var(--accent); }
@@ -62,18 +69,19 @@ button, select, input, textarea {
     padding: 8px 14px;
     min-height: 44px;
 }
-button { cursor: pointer; font-size: 0.88rem; min-height: 40px; padding: 7px 12px; }
+input:not([type="range"], [type="checkbox"]), textarea { background: rgba(0, 0, 0, 0.18); box-shadow: var(--well); }
+button { box-shadow: var(--tint), var(--raise); cursor: pointer; font-size: 0.88rem; min-height: 40px; padding: 7px 12px; }
 .icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon.filled { fill: currentColor; stroke: none; }
-button:hover { border-color: var(--dim); }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 button.primary, button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.quiet, button.link, .menu > div > button, .reaction-chip button { --raise: var(--flat); }
+button:active:enabled { --raise: var(--well); }
 button.quiet { background: none; border-color: transparent; color: var(--dim); padding: 8px; }
-button.quiet:hover { color: var(--text); }
 input:not([type="range"]) { flex: 1 1 180px; min-width: 0; }
 textarea { width: 100%; }
-#play { width: 68px; height: 68px; padding: 0; border-radius: 50%; font-size: 1.5rem; transition: transform 0.12s; }
+#play { --raise: 0 4px 14px rgba(0, 0, 0, 0.25); width: 68px; height: 68px; padding: 0; border-radius: 50%; font-size: 1.5rem; transition: transform 0.12s; }
 #play:hover { transform: scale(1.06); }
 #transport { gap: 12px; }
 button.link { background: none; border: 0; padding: 0; min-height: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -82,15 +90,20 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: inh
 .head { display: flex; gap: 20px; align-items: center; }
 .art { flex: none; width: 150px; height: 150px; padding: 0; overflow: hidden; border-radius: 18px; color: var(--text); border-style: dashed; }
 .head .dim, .top button { color: rgba(255, 255, 255, 0.9); }
+.art:has(img) { box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.5); }
+.head h1 { text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5); }
 .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .art:has(img) { border: 0; }
 #crumb { text-decoration: none; }
 #crumb:hover { text-decoration: underline; }
-#notes { margin-bottom: 18px; }
-#notes p, .stem-note, .item p.dim { font-size: 0.85rem; line-height: 1.45; }
+/* Notes beside comments, right under the player */
+#about-mix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; margin-top: 18px; }
+#about-mix > section { margin-top: 0; }
+#about-mix .heading { min-height: 48px; }
+#notes p, .comment p, .stem-note, .item p.dim { font-size: 0.85rem; line-height: 1.45; }
 #notes p { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; overflow: hidden; }
 #notes.open p { display: block; }
-#notes .row { gap: 16px; margin-top: 4px; font-size: 0.85rem; }
+#more-notes { margin-top: 8px; }
 #no-mix { text-align: center; padding: 24px 0; }
 #no-mix button { margin-top: 12px; }
 
@@ -108,8 +121,8 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: inh
 .section:hover, .section.current { opacity: 1; }
 .section.current { box-shadow: inset 0 -4px rgba(0, 0, 0, 0.45); }
 .marker-line { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.55); pointer-events: none; }
-#wave { position: relative; height: 130px; background: rgba(0, 0, 0, 0.35); border-radius: 6px; overflow: hidden; cursor: crosshair; touch-action: pan-y; }
-#wave:hover { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+#wave { box-shadow: var(--well); position: relative; height: 130px; background: rgba(0, 0, 0, 0.35); border-radius: 6px; overflow: hidden; cursor: crosshair; touch-action: pan-y; }
+#wave:hover { box-shadow: var(--well), 0 0 0 2px rgba(255, 255, 255, 0.35); }
 canvas { display: block; width: 100%; height: 100%; }
 .playhead {
     position: absolute; inset: 0 auto 0 0; pointer-events: none;
@@ -127,11 +140,10 @@ canvas { display: block; width: 100%; height: 100%; }
 #loop-hint { position: absolute; top: 6px; }
 #bubble-row { position: relative; height: 34px; margin-bottom: 6px; } /* fixed, so nothing jumps */
 #bubble { position: absolute; visibility: hidden; max-width: min(100%, 460px); padding: 4px 10px; border-radius: 6px; background: var(--field); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#comments { margin-top: 14px; }
-#say .row { margin-bottom: 10px; }
-#react { margin: 0 !important; }
-#react button { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 1.4rem; transition: transform 0.12s; }
-#react button:hover:enabled { transform: scale(1.15) rotate(-6deg); }
+#thread { margin-top: 18px; }
+#thread:not(:has(.comment, .reaction-chip)) { display: none; }
+#reactions:not(:empty) { margin-bottom: 16px; }
+#love { width: 40px; padding: 0; border-radius: 50%; font-size: 1rem; }
 .reaction-chip { display: inline-flex; border-radius: 99px; background: var(--field); font-size: 0.88rem; }
 .reaction-chip button { background: none; border: 0; min-height: 36px; padding: 4px 6px 4px 12px; border-radius: 99px; }
 .reaction-chip button + button { padding: 4px 12px 4px 4px; color: var(--dim); }
@@ -142,7 +154,13 @@ canvas { display: block; width: 100%; height: 100%; }
 .comment { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .item p { white-space: pre-wrap; }
 .item.done p { text-decoration: line-through; opacity: 0.55; }
+.todo { display: flex; gap: 10px; align-items: flex-start; }
+.todo label { display: flex; gap: 12px; padding: 6px 0; cursor: pointer; }
+.todo label > div { min-width: 0; line-height: 1.35; }
+.todo input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+#new-todo { margin-top: 12px; }
 .item.flash { background: var(--field); }
+.track-card, .project-card { box-shadow: var(--raise); transition: transform 0.15s; }
 .track-card { display: flex; gap: 12px; align-items: center; background: var(--field); border-radius: 8px; padding: 12px 14px; margin-top: 8px; text-decoration: none; overflow-wrap: anywhere; }
 .track-card img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; }
 .track-card:hover, .project-card:hover { outline: 1px solid var(--dim); }
@@ -158,12 +176,11 @@ summary { cursor: pointer; padding: 8px 0; }
 .part { width: 100%; overflow-wrap: anywhere; line-height: 1.2; min-height: 60px; padding: 8px 14px; text-align: left; border: 2px solid var(--part); background: var(--part); color: #17131c; border-radius: 16px; font-weight: 600; transition: transform 0.12s; }
 .part:hover { border-color: #fff; transform: scale(1.02); }
 .part small { display: block; font-weight: 500; font-size: 0.8rem; }
-.silent .part { background: none; color: var(--text); border-style: dashed; }
-.stem .stem-wave { position: relative; height: 60px; background: rgba(0, 0, 0, 0.35); border-radius: 12px; overflow: hidden; }
+.silent .part { --raise: var(--well); background: rgba(0, 0, 0, 0.2); color: var(--text); border-style: dashed; }
+.stem .stem-wave { box-shadow: var(--well); position: relative; height: 60px; background: rgba(0, 0, 0, 0.35); border-radius: 12px; overflow: hidden; }
 .stem.silent .stem-wave { opacity: 0.3; }
 .stem-note { grid-column: 1 / -1; }
-#add-stems { margin-top: 12px; }
-#stems-help { margin-bottom: 14px; }
+#stem-buttons { margin-top: 12px; }
 input[type="range"] { appearance: none; -webkit-appearance: none; width: 100px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); }
 input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); }
@@ -174,28 +191,51 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 .menu summary { list-style: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary:hover, .menu[open] summary { background: var(--field); }
+/* A menu that opens from a normal-looking button */
+#transport .menu { margin-left: auto; }
+.menu.labelled summary { width: auto; height: 40px; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); font-size: 0.88rem; }
 .head .menu { flex: none; align-self: flex-start; }
 .menu > div { position: absolute; right: 0; z-index: 4; min-width: 180px; padding: 6px; border-radius: 14px; background: #2b2933; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
 .menu > div > * { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; text-align: left; text-decoration: none; min-height: 44px; font-size: 0.9rem; }
 .menu > div .icon { margin-right: 6px; }
 .menu > div > :hover { background: var(--field); }
 .card { color: inherit; }
-.card > summary { font-size: 1.1rem; font-weight: 600; padding: 0; }
+.card > summary { font-size: 1.1rem; font-weight: 700; padding: 0; }
 .card[open] > summary { margin-bottom: 14px; }
 .card > button { margin-top: 12px; }
-.count { color: var(--dim); font-size: 0.9rem; }
+.count { color: var(--dim); font-size: 0.9rem; font-weight: 500; }
 .swatches { margin-top: 12px; }
 .swatches button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid #fff; }
-.badge { font-size: 0.75rem; border-radius: 4px; padding: 1px 6px; font-weight: 600; background: #ffd479; color: #15100a; white-space: nowrap; }
-.badge.open { background: #8fd9ff; }
 
 #lyrics { min-height: 260px; resize: vertical; line-height: 1.6; field-sizing: content; }
 
-#composer { align-items: flex-start; }
-#composer-text { flex: 1 1 180px; width: auto; min-width: 0; resize: vertical; }
+/* One box: the text on top, its time and the button underneath */
+#composer { border: 1px solid var(--line); border-radius: 14px; background: rgba(0, 0, 0, 0.18); box-shadow: var(--well); }
+#composer:focus-within { border-color: var(--accent); }
+#composer .row { padding: 6px 8px; }
+#composer-text { display: block; border: 0; background: none; box-shadow: none; outline: none; resize: vertical; padding: 12px 14px 4px; }
+#composer-time::before { content: "At "; }
+
+/* Hover, only with a mouse: on touch screens it would stick after a tap */
+@media (hover: hover) {
+    button { transition: box-shadow 0.12s, border-color 0.12s, transform 0.12s; }
+    button:hover:enabled { border-color: var(--dim); --tint: inset 0 0 0 99px rgba(255, 255, 255, 0.12); }
+    button.primary:hover:enabled, button.on:hover:enabled { border-color: #fff; --tint: inset 0 0 0 99px rgba(255, 255, 255, 0.22); }
+    button.quiet:hover { color: var(--text); }
+    button.link:hover:enabled { --tint: var(--flat); color: var(--accent); }
+    .track-card:hover, .project-card:hover { transform: translateY(-2px); }
+    .art:hover img { filter: brightness(1.15); }
+    input:hover, select:hover, textarea:hover, #composer:not(:focus-within):hover { border-color: var(--dim); }
+    input[type="range"]:hover { filter: brightness(1.2); }
+    summary:hover, .top a:hover { color: var(--accent); }
+    .menu summary:hover { color: inherit; }
+    .menu.labelled summary:hover { border-color: var(--dim); background: rgba(255, 255, 255, 0.14); }
+    .todo label:hover input { outline: 2px solid var(--accent); outline-offset: 1px; }
+}
 
 /* Dialog, uploads, toast */
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; width: min(520px, calc(100vw - 32px)); max-height: 85vh; padding: 20px; }
+dialog { box-shadow: var(--float); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
 dialog label { display: block; margin-top: 10px; color: var(--dim); font-size: 0.88rem; }
 dialog label > * { display: block; width: 100%; color: var(--text); font-size: 1rem; margin-top: 3px; }
@@ -205,18 +245,21 @@ dialog legend { float: left; width: 100%; font-weight: 600; overflow-wrap: anywh
 dialog .intro { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px; }
 dialog .actions { justify-content: flex-end; margin-top: 18px; }
 #uploads { position: fixed; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); max-height: 50vh; overflow: auto; z-index: 5; }
+.upload, #toast { box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
 .upload { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 8px; overflow-wrap: anywhere; }
 .upload progress { width: 100%; accent-color: var(--accent); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #33333d; border-radius: 8px; padding: 10px 16px; z-index: 10; max-width: calc(100vw - 32px); }
 #toast button { margin-left: 10px; }
 
 @media (min-width: 761px) {
-    #composer-text { min-height: 120px; }
+    #composer-text { min-height: 100px; }
     dialog:has(textarea) { width: min(820px, calc(100vw - 32px)); }
     dialog textarea { min-height: 340px; }
 }
 @media (max-width: 760px) {
     main { padding: 14px 12px 140px; }
+    #about-mix { grid-template-columns: minmax(0, 1fr); }
+    #notes p { -webkit-line-clamp: 5; }
     .head { gap: 14px; }
     .art { width: 96px; height: 96px; }
     .section { padding: 0 4px; font-size: 0.75rem; }

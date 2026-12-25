@@ -8,9 +8,11 @@ const API = location.port ? "/api/" : document.querySelector("meta[name=projects
 const POLL_MS = 15000;
 const PEAKS = 600;
 const MAX_STEMS = 8;
-const STATUS = { final: "Final", placeholder: "Placeholder", open: "Yours to write" };
+const STATUS = { final: "Final", placeholder: "Placeholder" };
+const KIND_NAMES = { mix: "Mix", stem: "Part", file: "File" };
 const SECTIONS = ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Breakdown", "Solo", "Outro"];
-// Stored as emoji, shown as icons: [icon, label, colour]
+// Stored as emoji, shown as icons: [icon, label, colour]. Only the heart can be added
+// now; the others are here for reactions people have already left
 const REACTIONS = {
     "🔥": ["flame", "Fire", "#ff9b51"],
     "❤️": ["heart", "Love it", "#ff7d9c"],
@@ -36,6 +38,10 @@ const ICONS = {
     pencil: "M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z",
     trash: "M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
     check: "M20 6L9 17l-5-5",
+    copy: "M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
+    note: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8",
+    comment: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+    todo: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
     close: "M18 6L6 18M6 6l12 12",
     select: "M4 4v16M20 4v16M8 12h8M10.5 9.5L8 12l2.5 2.5M13.5 9.5L16 12l-2.5 2.5",
     more: `*${circle(5, 12, 1.8)}${circle(12, 12, 1.8)}${circle(19, 12, 1.8)}`,
@@ -148,7 +154,7 @@ let toastTimer;
 function toast(message, action) {
     $("toast").replaceChildren(
         message,
-        action ? h("button", { textContent: action.label, onclick: () => { $("toast").hidden = true; action.run(); } }) : "",
+        action ? h("button", { title: action.hint || action.label, textContent: action.label, onclick: () => { $("toast").hidden = true; action.run(); } }) : "",
     );
     $("toast").hidden = false;
     clearTimeout(toastTimer);
@@ -182,7 +188,7 @@ function ask(title, groups, okLabel = "Save", intro = "") {
                 else if (f.number) el = h("input", { type: "number", min: f.min, max: f.max, step: "any", inputMode: "decimal" });
                 else if (f.options)
                     el = h("select", {}, ...Object.entries(f.options).map(([value, label]) => h("option", { value, textContent: label })));
-                else el = h(f.long ? "textarea" : "input", { required: !!f.required, maxLength: f.long ? 4000 : 200, placeholder: f.placeholder || "" });
+                else el = h(f.long ? "textarea" : "input", { required: !!f.required, maxLength: f.max || (f.long ? 4000 : 200), placeholder: f.placeholder || "" });
                 if (f.readOnly) Object.assign(el, { readOnly: true, rows: 14 });
                 if (f.suggest) el.setAttribute("list", "suggestions");
                 el.value = f.value ?? (f.options ? Object.keys(f.options)[0] : "");
@@ -206,8 +212,8 @@ function ask(title, groups, okLabel = "Save", intro = "") {
             }),
             h("datalist", { id: "suggestions" }, ...groups.flatMap((g) => g.fields.flatMap((f) => f.suggest || [])).map((value) => h("option", { value }))),
             h("div", { className: "row actions" },
-                h("button", { type: "button", textContent: "Cancel", onclick: () => dialog.close() }),
-                h("button", { className: "primary", textContent: okLabel })),
+                h("button", { type: "button", textContent: "Cancel", title: "Close without saving", onclick: () => dialog.close() }),
+                h("button", { className: "primary", textContent: okLabel, title: okLabel })),
         );
         dialog.replaceChildren(form);
         dialog.onclose = () => resolve(null); // cancelled; no effect after a submit
@@ -681,6 +687,7 @@ function showSection(t) {
     const button = $("loop");
     button.hidden = !loop && !s;
     button.className = loop ? "on" : "";
+    button.title = loop ? "Stop repeating and carry on" : "Repeat this bit until you stop it";
     button.setAttribute("aria-pressed", String(!!loop));
     const looped = loop && sections.find((x) => Math.abs(x.start - loop.start) < 0.05 && Math.abs(x.end - loop.end) < 0.05);
     if (loop) button.replaceChildren(icon("repeat"), ` Looping ${looped?.name || `${fmt(loop.start)}–${fmt(loop.end)}`} · Stop`);
@@ -706,7 +713,8 @@ function tick() {
         if ($("play").dataset.face !== face) {
             $("play").dataset.face = face;
             $("play").replaceChildren(icon(face));
-            $("play").setAttribute("aria-label", player.wanted ? "Pause" : "Play");
+            $("play").title = player.wanted ? "Pause" : "Play";
+            $("play").setAttribute("aria-label", $("play").title);
         }
         showBubble(t);
         showSection(t);
@@ -810,7 +818,7 @@ function renderPlayer() {
     const all = mixes();
     $("back-to-parts").hidden = mode === "stems" || !ofKind("stem").length;
     $("play").disabled = $("add-marker").disabled = !mix;
-    for (const el of [...$("composer").elements, ...$("react").children]) el.disabled = !mix;
+    for (const el of $("composer").elements) el.disabled = !mix;
     $("transport").hidden = $("timeline").hidden = $("say").hidden = !mix;
     $("no-mix").hidden = !!mix;
     $("notes").hidden = $("tempo").hidden = !mix;
@@ -832,7 +840,7 @@ function renderPlayer() {
         if (!s.name) return "";
         const el = h("button", {
             className: "section", style: `left:${percent(s.start)}%;width:${percent(s.end) - percent(s.start)}%;background:${s.colour}`,
-            textContent: s.name, title: `${s.name}, ${fmt(s.start)}`, "aria-label": `Jump to ${s.name}, ${fmt(s.start)}`, onclick: () => seek(s.start),
+            textContent: s.name, title: `Jump to ${s.name}, ${fmt(s.start)}`, "aria-label": `Jump to ${s.name}, ${fmt(s.start)}`, onclick: () => seek(s.start),
         });
         el.dataset.index = i;
         return el;
@@ -843,7 +851,7 @@ function renderPlayer() {
     const other = all.find((m) => m.id !== mixId && live(track.markers).some((k) => k.mixId === m.id));
     $("copy-markers").hidden = !!markers.length || !other;
     if (other) {
-        $("copy-markers").textContent = `Copy markers from ${other.name}`;
+        $("copy-markers").replaceChildren(icon("copy"), ` Copy from ${other.name}`);
         $("copy-markers").onclick = () => edit({ op: "copyMarkers", from: other.id, to: mixId });
     }
 
@@ -852,6 +860,7 @@ function renderPlayer() {
             const pin = avatar("button", c.by, {
             className: `pin${c.done ? " done" : ""}${isReaction(c) ? " reaction" : ""}`,
             style: `left:${percent(c.time)}%`,
+            title: `Jump to ${c.by}'s ${isReaction(c) ? "reaction" : "comment"}, ${fmt(c.time)}`,
             "aria-label": `Comment by ${c.by} at ${fmt(c.time)}: ${REACTIONS[c.text]?.[1] || c.text}`,
             onclick: () => goToComment(c),
             onpointerenter: (e) => e.pointerType === "mouse" && (hovered = c.id),
@@ -901,9 +910,9 @@ function renderComments() {
                     h("div", { className: "dim" }, `${c.by} at `, h("button", { className: "link time", textContent: fmt(c.time), title: "Jump here", onclick: () => goToComment(c) }), ` · ${fmtDate(c.createdAt)}`),
                     h("p", { textContent: c.text })),
                 menu(`comment by ${c.by}`,
-                    ["check", c.done ? "Not done yet" : "Mark as done", () => edit({ op: "update", type: "comments", id: c.id, fields: { done: !c.done } })],
-                    ["pencil", "Edit", () => editComment(c)],
-                    ["trash", "Delete", () => remove("comments", c, "Comment")]));
+                    ["check", c.done ? "Not done yet" : "Mark as done", c.done ? "Open this comment again" : "Cross this comment off", () => edit({ op: "update", type: "comments", id: c.id, fields: { done: !c.done } })],
+                    ["pencil", "Edit", "Change this comment", () => editComment(c)],
+                    ["trash", "Delete", "Delete this comment", () => remove("comments", c, "Comment")]));
             el.dataset.comment = c.id;
             return el;
         }),
@@ -917,15 +926,16 @@ function renderComments() {
     }));
 }
 
-// Less common actions live behind a "⋯" button. Each item: [icon, label, action or link maker]
+// Less common actions live behind a "⋯" button. Each item:
+// [icon, label, hover text, action or link maker, link properties if it is one]
 function menu(what, ...items) {
     const el = h("details", { className: "menu" },
         h("summary", { title: "More", "aria-label": `More for ${what}` }, icon("more")),
-        h("div", {}, ...items.filter(Boolean).map(([name, label, action, link]) => {
+        h("div", {}, ...items.filter(Boolean).map(([name, label, title, action, link]) => {
             const content = [icon(name), ` ${label}`];
-            if (!link) return h("button", { onclick: () => { el.open = false; action(); } }, ...content);
+            if (!link) return h("button", { title, onclick: () => { el.open = false; action(); } }, ...content);
             // Signed links go stale, so use the latest one when clicked
-            return h("a", { href: action(), ...link, onclick: (e) => { e.currentTarget.href = action(); el.open = false; } }, ...content);
+            return h("a", { title, href: action(), ...link, onclick: (e) => { e.currentTarget.href = action(); el.open = false; } }, ...content);
         })));
     return el;
 }
@@ -933,16 +943,16 @@ function menu(what, ...items) {
 function fileActions(f) {
     const opens = f.kind === "file" && /\.(pdf|png|jpe?g|txt|mp3|m4a)$/i.test(f.filename);
     return menu(f.name,
-        f.kind === "mix" && live(track.files).some((s) => s.kind === "stem" && s.mixId === f.id) && ["headphones", "Play original mix", () => {
+        f.kind === "mix" && live(track.files).some((s) => s.kind === "stem" && s.mixId === f.id) && ["headphones", "Play original mix", "Hear the mix file itself instead of the parts", () => {
             wantOriginal = true;
             listenTo(f.id, "mix");
             player.play();
             $("player").scrollIntoView({ behavior: "smooth" });
         }],
-        opens && ["eye", "Open", () => fileById(f.id).url, { target: "_blank", rel: "noopener" }],
-        ["download", "Download", () => fileById(f.id).downloadUrl, {}],
-        ["pencil", "Edit", () => editFile(f)],
-        ["trash", "Delete", () => remove("files", f, f.name)]);
+        opens && ["eye", "Open", "Open in a new tab", () => fileById(f.id).url, { target: "_blank", rel: "noopener" }],
+        ["download", "Download", `Save to this device, ${fmtSize(f.size)}`, () => fileById(f.id).downloadUrl, {}],
+        ["pencil", "Edit", "Change the name and details", () => editFile(f)],
+        ["trash", "Delete", "Delete this. You can restore it later", () => remove("files", f, f.name)]);
 }
 
 function renderStems() {
@@ -950,16 +960,17 @@ function renderStems() {
     $("stems").replaceChildren(
         ...stems.map((f) => {
             const on = audible(f.id);
+            const state = (on ? "On" : "Off") + (f.status === "placeholder" ? " · Placeholder" : "");
             const alone = on && stems.length > 1 && stems.every((o) => o.id === f.id || !audible(o.id));
             const canvas = h("canvas");
             canvas.dataset.id = f.id;
             return h("div", { className: `item stem${on ? "" : " silent"}`, style: `--part:${partColour(stems, f)}` },
                 h("button", {
-                    className: "part", "aria-pressed": String(on), "aria-label": `${f.name}, ${on ? "on" : "off"}`,
+                    className: "part", "aria-pressed": String(on), "aria-label": `${f.name}, ${state}`,
                     title: on ? "Turn off, to play it yourself" : "Turn on",
                     onclick: () => changeStems((o) => (o.id === f.id ? { mute: on } : {})),
                 },
-                    f.name, h("small", { textContent: on ? "On" : "Off" })),
+                    f.name, h("small", { textContent: state })),
                 h("div", { className: "stem-wave" }, canvas, ...markerLines(), h("div", { className: "playhead" })),
                 h("div", { className: "row stem-actions" },
                     h("button", {
@@ -975,18 +986,13 @@ function renderStems() {
                         },
                     }),
                     fileActions(f)),
-                (f.status !== "final" || f.description) && h("div", { className: "stem-note dim" },
-                    f.status !== "final" && h("span", { className: `badge ${f.status}`, textContent: STATUS[f.status] }),
-                    f.description && ` ${f.description}`));
+                f.description && h("div", { className: "stem-note dim", textContent: f.description }));
         }),
     );
     if (!stems.length) $("stems").append(h("p", { className: "empty", textContent: mixId ? "No separate parts yet. Add a recording of each instrument and everyone can turn theirs off and play along." : "Add a mix first, then its parts." }));
 
     const mix = mixId && fileById(mixId);
-    $("stems-heading").textContent = mix && mixes().length > 1 ? `Parts for ${mix.name}` : "Parts";
     $("add-stems").disabled = !mix;
-    $("stems-help").hidden = !stems.length;
-    $("mute-placeholders").hidden = !stems.some((f) => f.status === "placeholder");
     $("reset-stems").hidden = !stems.some((f) => settingsFor(f.id).mute);
 
     const lengths = stems.map((f) => f.duration);
@@ -1015,6 +1021,7 @@ function renderMixes() {
             open > 0 && h("span", { className: "dim", textContent: plural(open, "open comment") }),
             h("button", {
                 className: `open-mix${current ? " on" : ""}`, textContent: current ? "Showing" : "Show this mix",
+                title: current ? "This is the mix you're looking at" : "Switch to this mix, with its own parts, markers and comments",
                 "aria-label": `${current ? "Showing" : "Show"} ${m.name}`, "aria-pressed": String(current),
                 onclick: () => {
                     wantOriginal = false;
@@ -1034,10 +1041,34 @@ function renderFiles() {
 
     const gone = track.files.filter((f) => f.deletedAt);
     $("deleted").hidden = !gone.length;
+    $("deleted-count").textContent = gone.length;
     $("deleted-list").replaceChildren(...gone.map((f) =>
         h("div", { className: "item row" },
-            h("span", { className: "grow", textContent: `${f.name} (${f.kind}, deleted by ${f.deletedBy})` }),
-            h("button", { textContent: "Restore", onclick: () => edit({ op: "restore", type: "files", id: f.id }) }))));
+            h("div", { className: "grow" }, `${f.name} `,
+                h("span", { className: "dim", textContent: `${KIND_NAMES[f.kind]} · deleted by ${f.deletedBy} · ${fmtDate(f.deletedAt)}` })),
+            h("button", { textContent: "Restore", title: "Bring this back", onclick: () => edit({ op: "restore", type: "files", id: f.id }) }))));
+}
+
+// Things left to do first, each group in the order they were added
+function renderTodos() {
+    const todos = live(track.todos || []); // missing until the online API is updated
+    const left = todos.filter((t) => !t.done);
+    const focused = document.activeElement?.closest("[data-todo]")?.dataset.todo;
+    $("todo-count").textContent = left.length || "";
+    $("todos").replaceChildren(...[...left, ...todos.filter((t) => t.done)].map((t) => {
+        const el = h("div", { className: `item todo${t.done ? " done" : ""}` },
+            h("label", { className: "grow", title: t.done ? "Mark as not done" : "Mark as done" },
+                h("input", { type: "checkbox", checked: t.done, onchange: () => edit({ op: "update", type: "todos", id: t.id, fields: { done: !t.done } }) }),
+                h("div", {},
+                    h("p", { textContent: t.text }),
+                    h("span", { className: "dim", textContent: `${t.by} · ${fmtDate(t.createdAt)}` }))),
+            menu(t.text,
+                ["pencil", "Edit", "Change this to-do", () => editTodo(t)],
+                ["trash", "Delete", "Delete this to-do", () => remove("todos", t, "To-do")]));
+        el.dataset.todo = t.id;
+        return el;
+    }));
+    if (focused) document.querySelector(`[data-todo="${focused}"] input`)?.focus();
 }
 
 function renderNames() {
@@ -1063,7 +1094,7 @@ function lyricsChanged() {
     $("lyrics-versions").replaceChildren(...versions.slice(1).map((v) =>
         h("div", { className: "item row" },
             h("span", { className: "grow", textContent: `Version ${v.rev} · ${v.by}, ${new Date(v.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` }),
-            h("button", { textContent: "View", onclick: () => viewLyrics(v.rev) }))));
+            h("button", { textContent: "View", title: "Read this version, or go back to it", onclick: () => viewLyrics(v.rev) }))));
 }
 
 function applyTrack(next) {
@@ -1086,6 +1117,7 @@ function renderTrack() {
     checkSource();
     if (player === before) renderMix(); // else listenTo() has just done it
     renderLyrics();
+    renderTodos();
     renderFiles();
     renderNames();
 }
@@ -1106,7 +1138,7 @@ async function edit(op) {
 
 async function remove(type, item, label) {
     if (await edit({ op: "delete", type, id: item.id }))
-        toast(`${label} deleted`, { label: "Undo", run: () => edit({ op: "restore", type, id: item.id }) });
+        toast(`${label} deleted`, { label: "Undo", hint: "Bring it back", run: () => edit({ op: "restore", type, id: item.id }) });
 }
 
 async function editFile(f) {
@@ -1122,6 +1154,19 @@ async function editFile(f) {
 async function editComment(c) {
     const answer = await ask("Edit comment", [{ fields: [{ name: "text", label: `At ${fmt(c.time)}`, value: c.text, long: true, required: true }] }]);
     if (answer) edit({ op: "update", type: "comments", id: c.id, fields: answer[0] });
+}
+
+async function editTodo(t) {
+    const answer = await ask("Edit to-do", [{ fields: [{ name: "text", label: "What needs doing?", value: t.text, required: true, max: 500 }] }]);
+    if (answer) edit({ op: "update", type: "todos", id: t.id, fields: answer[0] });
+}
+
+async function addTodo() {
+    const input = $("new-todo").elements.text;
+    const text = input.value;
+    const id = track.id;
+    input.value = ""; // straight away, so the next one can be typed while this saves
+    if (!(await edit({ op: "add", type: "todos", fields: { text } })) && track?.id === id) input.value ||= text;
 }
 
 async function editMarkers() {
@@ -1158,7 +1203,7 @@ async function react(emoji) {
     if (!(await edit({ op: "add", type: "comments", fields: { text: emoji, time, mixId } }))) return;
     const known = new Set(before.comments.map((c) => c.id));
     const mine = track.comments.find((c) => !known.has(c.id) && c.text === emoji && c.by === (me.name || "Someone"));
-    toast(`${REACTIONS[emoji][1]}, at ${fmt(time)}`, mine && { label: "Undo", run: () => remove("comments", mine, "Reaction") });
+    toast(`${REACTIONS[emoji][1]}, at ${fmt(time)}`, mine && { label: "Undo", hint: "Take your reaction back", run: () => remove("comments", mine, "Reaction") });
 }
 
 async function addMarker() {
@@ -1205,7 +1250,7 @@ async function editColours(path, artwork, done) {
     fetch(artwork.url, { cache: "no-store" }).then((res) => res.blob()).then(createImageBitmap).then((image) => {
         const input = dialog.querySelector("input");
         dialog.querySelector("h2").after(h("div", { className: "row swatches" }, "From your artwork:", ...paletteFrom(image).choices.map((c) =>
-            h("button", { type: "button", style: `background:${c}`, title: c, "aria-label": `Use ${c}`, onclick: () => (input.value = c) }))));
+            h("button", { type: "button", style: `background:${c}`, title: `Use ${c}`, "aria-label": `Use ${c}`, onclick: () => (input.value = c) }))));
     }).catch(() => {}); // the pickers still work without it
     const answer = await asking;
     if (!answer) return;
@@ -1303,7 +1348,7 @@ function putPart(url, blob, onProgress, signal) {
 function startUpload(path, file, meta, done) {
     const status = h("div", { className: "dim", textContent: "Waiting…" });
     const bar = h("progress", { max: 1, value: 0 });
-    const button = h("button", { className: "quiet", textContent: "Cancel" });
+    const button = h("button", { className: "quiet", textContent: "Cancel", title: "Stop this upload" });
     const row = h("div", { className: "upload" }, h("div", { className: "row" }, h("span", { className: "grow", textContent: meta.name }), button), bar, status);
     $("uploads").append(row);
 
@@ -1343,6 +1388,7 @@ function startUpload(path, file, meta, done) {
         if (cancelled()) return;
         activeUploads++;
         button.textContent = "Cancel";
+        button.title = "Stop this upload";
         button.onclick = cancel;
         try {
             if ((meta.kind === "mix" || meta.kind === "stem") && !audio) {
@@ -1374,7 +1420,8 @@ function startUpload(path, file, meta, done) {
             status.textContent = `Failed: ${err.message}`;
             button.hidden = false;
             button.textContent = "Dismiss";
-            const retry = h("button", { textContent: "Retry", onclick: () => { retry.remove(); run(); } });
+            button.title = "Give up on this upload";
+            const retry = h("button", { textContent: "Retry", title: "Carry on from where it stopped", onclick: () => { retry.remove(); run(); } });
             button.before(retry);
         } finally {
             activeUploads--;
@@ -1473,11 +1520,11 @@ function renderList(band) {
     const inProject = (p) => band.tracks.filter((t) => t.projectId === p.id).length;
 
     $("projects").replaceChildren(...projects.map((p) =>
-        h("a", { className: "project-card", href: `#${code}/project/${p.id}` }, thumb(p.artwork),
+        h("a", { className: "project-card", title: `Open ${p.title}`, href: `#${code}/project/${p.id}` }, thumb(p.artwork),
             h("div", { textContent: p.title }), h("div", { className: "dim", textContent: plural(inProject(p), "track") }))));
     if (!projects.length) $("projects").append(h("p", { className: "empty", textContent: "Group tracks into an album, EP or project." }));
 
-    const card = (t) => h("a", { className: "track-card", href: `#${code}/${t.id}` },
+    const card = (t) => h("a", { className: "track-card", title: `Open ${t.title}`, href: `#${code}/${t.id}` },
         t.artwork && thumb(t.artwork),
         h("div", { className: "grow" },
             h("div", { textContent: t.title }),
@@ -1486,14 +1533,15 @@ function renderList(band) {
                 t.mixes && (t.mixes === 1 ? "1 mix" : `${t.mixes} mixes`),
                 t.files && plural(t.files, "file"),
                 t.comments && plural(t.comments, "open comment"),
+                t.todos && plural(t.todos, "to-do"),
             ].filter(Boolean).join(" · ") })));
     $("tracks-heading").textContent = project ? "Tracks" : "Loose tracks & ideas";
     $("tracks").replaceChildren(...shown.map(card));
     if (!shown.length) $("tracks").append(h("p", { className: "empty", textContent: "No tracks here yet." }));
     const goneProjects = project ? [] : band.projects.filter((p) => p.deletedAt);
     if (goneProjects.length)
-        $("tracks").append(h("details", {}, h("summary", { textContent: `Deleted projects (${goneProjects.length})` }),
-            ...goneProjects.map((p) => h("a", { className: "track-card", href: `#${code}/project/${p.id}` }, p.title))));
+        $("tracks").append(h("details", {}, h("summary", { title: "Open one to restore it", textContent: `Deleted projects (${goneProjects.length})` }),
+            ...goneProjects.map((p) => h("a", { className: "track-card", title: `Open ${p.title} to restore it`, href: `#${code}/project/${p.id}` }, p.title))));
 }
 
 async function reloadList() {
@@ -1548,6 +1596,7 @@ async function navigate() {
     notesOpen = false;
     sections = [];
     $("composer-text").value = $("lyrics").value = "";
+    $("new-todo").reset();
     $("band-name").href = `#${code}`;
     try {
         if (!code) throw new Error("No code");
@@ -1586,8 +1635,8 @@ $("more-notes").onclick = () => {
     notesOpen = !notesOpen;
     renderPlayer();
 };
-$("react").append(...Object.entries(REACTIONS).map(([emoji, [, label]]) =>
-    h("button", { type: "button", title: label, "aria-label": `React: ${label}`, onclick: () => react(emoji) }, reactionIcon(emoji))));
+$("love").append(reactionIcon("❤️"));
+$("love").onclick = () => react("❤️");
 // One menu open at a time; choosing something, clicking elsewhere or Escape closes it
 addEventListener("click", (e) => {
     for (const el of document.querySelectorAll(".menu[open]")) if (!el.contains(e.target) || e.target.closest(".menu > div")) el.open = false;
@@ -1598,13 +1647,26 @@ addEventListener("keydown", (e) => {
     open.open = false;
     open.querySelector("summary").focus();
 });
+// With a mouse, the Markers menu opens on hover; touch and keyboard still press it
+const markersMenu = $("add-marker").closest(".menu");
+let overMarkers = false;
+markersMenu.onpointerenter = (e) => {
+    if (e.pointerType === "mouse") markersMenu.open = overMarkers = true;
+};
+markersMenu.onpointerleave = (e) => {
+    if (e.pointerType === "mouse") markersMenu.open = overMarkers = false;
+};
+markersMenu.querySelector("summary").onclick = (e) => {
+    if (!overMarkers || !e.detail) return; // e.detail is 0 for the keyboard
+    e.preventDefault(); // a click would close what hovering has just opened
+    markersMenu.open = true;
+};
 $("back-to-parts").onclick = () => {
     wantOriginal = false;
     listenTo(mixId, "stems");
 };
 $("edit-notes").onclick = editNotes;
 $("tempo").onclick = editTempo;
-$("mute-placeholders").onclick = () => changeStems((f) => ({ mute: f.status === "placeholder" || settingsFor(f.id).mute }));
 $("reset-stems").onclick = () => changeStems(() => ({ mute: false }));
 $("save-lyrics").onclick = saveLyrics;
 $("lyrics").oninput = lyricsChanged;
@@ -1671,6 +1733,10 @@ $("composer-text").onkeydown = (e) => {
 $("composer").onsubmit = (e) => {
     e.preventDefault();
     addComment();
+};
+$("new-todo").onsubmit = (e) => {
+    e.preventDefault();
+    addTodo();
 };
 $("edit-markers").onclick = editMarkers;
 $("add-marker").onclick = addMarker;

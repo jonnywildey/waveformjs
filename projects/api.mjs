@@ -33,7 +33,7 @@ const MAX_FILE = 200 * 1024 * MB;
 const ID_RE = /^[a-z0-9]{12,40}$/;
 const MAX_LYRICS_VERSIONS = 100;
 const KINDS = ["mix", "stem", "file", "artwork"];
-const STEM_STATUS = ["final", "placeholder", "open"];
+const STEM_STATUS = ["final", "placeholder"];
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -77,6 +77,7 @@ function upgrade(track) {
   const fallback = (all.filter((f) => !f.deletedAt).pop() || all.at(-1))?.id ?? null;
   track.projectId ??= null;
   track.lyricsHistory ??= [];
+  track.todos ??= [];
   track.names ??= [{ title: track.title, by: track.by, at: track.createdAt }];
   for (const f of track.files) if (f.kind === "stem") f.mixId ??= fallback;
   for (const m of track.markers) m.mixId ??= fallback;
@@ -121,6 +122,7 @@ const FIELDS = {
     done: (v) => v === true,
   },
   markers: { name: (v) => required(v, 100, "Marker name"), time: seconds },
+  todos: { text: (v) => required(v, 500, "To-do"), done: (v) => v === true },
 };
 
 function pick(type, fields) {
@@ -221,8 +223,11 @@ function applyOp(track, op, by, type) {
         if (item.text === undefined || item.time === undefined) fail(400, "Incomplete comment");
       } else if (op.type === "markers") {
         if (item.name === undefined || item.time === undefined) fail(400, "Incomplete marker");
+      } else if (op.type === "todos") {
+        if (item.text === undefined) fail(400, "Incomplete to-do");
       } else fail(400, "Files are added by uploading");
-      item.mixId = checkMix(track, op.fields?.mixId);
+      // To-dos are about the whole track, the rest belong to a mix
+      if (op.type !== "todos") item.mixId = checkMix(track, op.fields?.mixId);
       items.push(item);
       return;
     }
@@ -389,6 +394,7 @@ export function createApi(storage, { maxBytes = Infinity } = {}) {
           mixes: count(t.files, (f) => f.kind === "mix"),
           files: count(t.files, (f) => f.kind === "file"),
           comments: count(t.comments, (c) => !c.done && !isReaction(c)),
+          todos: count(t.todos ?? [], (d) => !d.done),
         })),
       };
     }
@@ -421,6 +427,7 @@ export function createApi(storage, { maxBytes = Infinity } = {}) {
           files: [],
           markers: [],
           comments: [],
+          todos: [],
         });
       await storage.putJson(docKey(band.id, type, doc.id), doc, null);
       return doc;
