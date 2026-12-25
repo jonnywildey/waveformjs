@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { createApi, createBand, renameBand, resetLink, MAX_STEMS } from "./api.mjs";
 import { createFsStorage } from "./fs-storage.mjs";
 
@@ -254,4 +255,13 @@ test("resetting the link kills the old one", async () => {
   band = await resetLink(storage, band.id);
   assert.equal((await call("band", null, old)).status, 404);
   assert.equal((await call("band")).name, "Testers");
+});
+
+test("the page asks for the current script and styles", () => {
+  const read = (file) => fs.readFileSync(new URL(`../releases/${file}`, import.meta.url));
+  const page = read("projects.html").toString();
+  for (const file of ["projects.js", "style/projects.css"]) {
+    const link = `${file}?v=${createHash("sha256").update(read(file)).digest("hex").slice(0, 8)}`;
+    assert.ok(page.includes(`"${link}"`), `${file} has changed: use "${link}" in releases/projects.html`);
+  }
 });
