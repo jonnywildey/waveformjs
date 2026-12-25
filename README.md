@@ -221,6 +221,8 @@ node projects/cli.mjs publish <band-id>        # copy a band to the online versi
 node --test projects/test.mjs projects/r2.test.mjs # the second needs rclone
 ```
 
+After changing `projects.js` or `projects.css`, run the tests: they give the new `?v=` value to put in `projects.html`, so nobody's browser mixes old and new files.
+
 Everything is saved in the gitignored `projects-data/` (JSON files plus uploads, no database). Anyone with a band's link can edit it. Deletes are soft: the bytes stay in `projects-data/`.
 
 | File | Role |
