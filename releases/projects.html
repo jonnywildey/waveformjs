@@ -12,7 +12,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap" rel="stylesheet" />
         <!-- ?v= follows the file's contents, so a new page never runs an old cached copy.
              projects/test.mjs fails with the right value when it needs changing -->
-        <link href="style/projects.css?v=c326ec9e" rel="stylesheet" />
+        <link href="style/projects.css?v=87b77e06" rel="stylesheet" />
     </head>
     <!-- Shared band workspace: projects.html#<code>, then /<track id> or /project/<id>.
          Needs the API in projects/ (see README → "Projects page"). -->
@@ -152,9 +152,15 @@
                 <p id="stem-warning" class="warning" hidden></p>
                 <div id="stems"></div>
                 <div id="stem-buttons" class="row">
-                    <button id="add-stems" data-add="stem" title="Add a recording of each instrument">+ Add parts</button>
-                    <span class="spacer"></span>
-                    <button id="reset-stems" hidden title="Turn every part back on">Full mix</button>
+                    <button id="first-stems" data-add="stem" title="Add a recording of each instrument">+ Add parts</button>
+                    <details id="parts-menu" class="menu labelled">
+                        <summary title="Download or add parts" aria-label="Download or add parts"><i data-icon="sliders"></i></summary>
+                        <div>
+                            <button id="download-mp3" title="Make an MP3 of the parts as they're set now, to practise with anywhere"><i data-icon="download"></i> Download as you hear it</button>
+                            <a id="download-original" title="The finished mix file itself, whatever the parts are set to"><i data-icon="download"></i> Download original mix</a>
+                            <button id="add-stems" data-add="stem" title="Add a recording of each instrument"><i data-icon="plus"></i> Add parts</button>
+                        </div>
+                    </details>
                 </div>
             </section>
 
@@ -205,6 +211,6 @@
         <dialog id="ask"></dialog>
         <input type="file" id="picker" multiple hidden />
 
-        <script src="projects.js?v=51f53621"></script>
+        <script src="projects.js?v=745d563c"></script>
     </body>
 </html>

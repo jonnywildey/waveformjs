@@ -38,6 +38,8 @@ const ICONS = {
     pencil: "M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z",
     trash: "M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
     check: "M20 6L9 17l-5-5",
+    sliders: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+    plus: "M12 5v14M5 12h14",
     copy: "M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
     note: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8",
     comment: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
@@ -409,6 +411,25 @@ class MixPlayer {
     }
 }
 
+async function download(file, signal, onProgress) {
+    // An expired URL answers 403 locally, but R2's answer can't be read, so that throws
+    let res = await fetch((fileById(file.id) || file).url, { signal }).catch(() => null);
+    if ((!res || res.status === 403) && !signal.aborted) {
+        await refresh(); // for a new URL
+        res = await fetch(fileById(file.id).url, { signal });
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const chunks = [];
+    let bytes = 0;
+    for (const reader = res.body.getReader(); ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        onProgress((bytes += value.length));
+    }
+    return new Blob(chunks).arrayBuffer();
+}
+
 // Decodes every stem into memory so they stay sample-locked. Phones get mono at a
 // lower sample rate: eight 4-minute stems are ~250 MB that way instead of ~700.
 class StemPlayer {
@@ -446,7 +467,7 @@ class StemPlayer {
         showLoading("Downloading parts…", fmtSize(total), 0);
         // Download together, but decode one at a time to keep memory down
         const downloads = missing.map((f) =>
-            this.download(f, abort.signal, (bytes) => { got.set(f.id, bytes); progress(); }).catch((err) => console.warn(f.name, err.message)));
+            download(f, abort.signal, (bytes) => { got.set(f.id, bytes); progress(); }).catch((err) => console.warn(f.name, err.message)));
         Promise.all(downloads).then(() => clearInterval(watchdog));
         const failed = [];
         for (const [i, file] of missing.entries()) {
@@ -472,24 +493,6 @@ class StemPlayer {
         this.loaded = true;
         this.applyGains();
         showLoading(null);
-    }
-    async download(file, signal, onProgress) {
-        // An expired URL answers 403 locally, but R2's answer can't be read, so that throws
-        let res = await fetch((fileById(file.id) || file).url, { signal }).catch(() => null);
-        if ((!res || res.status === 403) && !signal.aborted) {
-            await refresh(); // for a new URL
-            res = await fetch(fileById(file.id).url, { signal });
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const chunks = [];
-        let bytes = 0;
-        for (const reader = res.body.getReader(); ; ) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            onProgress((bytes += value.length));
-        }
-        return new Blob(chunks).arrayBuffer();
     }
     async decode(data) {
         const decoded = await this.ctx.decodeAudioData(data);
@@ -739,6 +742,116 @@ function changeStems(change) {
         wantOriginal = false;
         listenTo(mixId, "stems");
     } // touching the stem mixer means you want to hear stems
+}
+
+// ── Saving the parts, as they're set now, as an MP3 ─────────────────────────
+
+let making = null; // the AbortController of the MP3 being made
+
+// "Song (no Bass).mp3", or "Song (Drums + Bass).mp3" when most parts are off
+function mp3Name(parts) {
+    const off = ofKind("stem").filter((f) => !parts.includes(f));
+    let which = off.length < parts.length ? off.map((f) => `no ${f.name}`).join(", ") : parts.map((f) => f.name).join(" + ");
+    if (which.length > 80) which = plural(parts.length, "part");
+    return `${track.title}${which && ` (${which})`}.mp3`.replace(/[\\/:*?"<>|]/g, "-");
+}
+
+// Adds the parts up one at a time, which keeps memory low enough for phones
+async function mixParts(parts, volumes, signal, onStep) {
+    // What the player has already decoded is good enough to use, except on phones
+    const decoded = !isPhone && player?.loaded && [44100, 48000].includes(player.ctx.sampleRate) ? player : null;
+    const rate = decoded ? decoded.ctx.sampleRate : 44100;
+    const buffers = parts.map((f) => decoded?.voices.get(f.id)?.buffer);
+    const length = Math.ceil(Math.max(...ofKind("stem").map((f) => f.duration)) * rate);
+    const sides = [new Float32Array(length), new Float32Array(length)];
+    const total = parts.reduce((sum, f) => sum + f.size, 0);
+    const decoder = new OfflineAudioContext(1, 1, rate); // also converts to this rate
+    let before = 0;
+    for (const [i, f] of parts.entries()) {
+        const stalled = new AbortController();
+        signal.addEventListener("abort", () => stalled.abort());
+        let timer;
+        const onBytes = (bytes) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => stalled.abort(), stallMs);
+            onStep(`Getting ${f.name}…`, (before + bytes) / total);
+        };
+        onBytes(0);
+        try {
+            buffers[i] ||= await decoder.decodeAudioData(await download(f, stalled.signal, onBytes));
+        } catch {
+            throw new Error(`Couldn't get ${f.name}. Check your connection and try again.`);
+        } finally {
+            clearTimeout(timer);
+        }
+        signal.throwIfAborted();
+        for (const [c, side] of sides.entries()) {
+            const data = buffers[i].getChannelData(Math.min(c, buffers[i].numberOfChannels - 1));
+            const n = Math.min(length, data.length);
+            for (let k = 0; k < n; k++) side[k] += data[k] * volumes[i];
+        }
+        buffers[i] = null;
+        before += f.size;
+    }
+    return { left: sides[0], right: sides[1], rate };
+}
+
+function encodeMp3(mix, signal, onStep) {
+    return new Promise((resolve, reject) => {
+        const worker = new Worker("mp3-worker.js?v=014e6b12");
+        const end = (settle, value) => {
+            worker.terminate();
+            settle(value);
+        };
+        signal.addEventListener("abort", () => end(reject, signal.reason));
+        worker.onerror = () => end(reject, new Error("Couldn't make the MP3"));
+        worker.onmessage = ({ data }) => (data.mp3 ? end(resolve, data.mp3) : onStep("Making the MP3…", data.progress));
+        worker.postMessage(mix, [mix.left.buffer, mix.right.buffer]);
+    });
+}
+
+async function downloadMp3() {
+    // Take the settings now, so changing them meanwhile doesn't matter
+    const parts = ofKind("stem").filter((f) => audible(f.id) && settingsFor(f.id).volume > 0);
+    if (!parts.length) return toast("Every part is off. Turn some on first.");
+    const volumes = parts.map((f) => settingsFor(f.id).volume);
+    const name = mp3Name(parts);
+    const { signal } = (making = new AbortController());
+    renderStems();
+
+    const bar = h("progress", { max: 1, value: 0, "aria-label": "Progress" });
+    const status = h("div", { className: "dim" });
+    const button = h("button", { className: "quiet", textContent: "Cancel", title: "Stop making this MP3", onclick: () => making.abort() });
+    const row = h("div", { className: "upload" }, h("div", { className: "row" }, h("span", { className: "grow", textContent: name }), button), bar, status);
+    $("uploads").append(row);
+    const onStep = (text, fraction) => {
+        status.textContent = text;
+        bar.value = fraction;
+    };
+    try {
+        const mp3 = await encodeMp3(await mixParts(parts, volumes, signal, onStep), signal, onStep);
+        const url = URL.createObjectURL(mp3);
+        const link = h("a", { href: url, download: name });
+        if (isPhone) {
+            // Phones may block a download that doesn't come straight from a tap
+            const save = h("button", { className: "primary", textContent: "Save", title: "Save the MP3 to this device", onclick: () => link.click() });
+            button.before(save);
+            bar.remove();
+            status.textContent = `Ready, ${fmtSize(mp3.size)}`;
+            Object.assign(button, { textContent: "Close", title: "Close this", onclick: () => { row.remove(); URL.revokeObjectURL(url); } });
+        } else {
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            row.remove();
+            toast(`${name} downloaded`);
+        }
+    } catch (err) {
+        row.remove();
+        if (!signal.aborted) toast(err.message);
+    } finally {
+        making = null;
+        if (track) renderStems();
+    }
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────
@@ -992,8 +1105,11 @@ function renderStems() {
     if (!stems.length) $("stems").append(h("p", { className: "empty", textContent: mixId ? "No separate parts yet. Add a recording of each instrument and everyone can turn theirs off and play along." : "Add a mix first, then its parts." }));
 
     const mix = mixId && fileById(mixId);
-    $("add-stems").disabled = !mix;
-    $("reset-stems").hidden = !stems.some((f) => settingsFor(f.id).mute);
+    $("first-stems").disabled = !mix;
+    $("first-stems").hidden = !!stems.length;
+    $("parts-menu").hidden = !stems.length;
+    if (mix) $("download-original").href = mix.downloadUrl;
+    $("download-mp3").disabled = !!making || !stems.some((f) => audible(f.id));
 
     const lengths = stems.map((f) => f.duration);
     const uneven = stems.length > 1 && Math.max(...lengths) - Math.min(...lengths) > 0.5;
@@ -1588,6 +1704,7 @@ async function navigate() {
     const projectId = rest[0] === "project" ? rest[1] : null;
     const trackId = projectId ? null : rest[0];
     code = nextCode;
+    making?.abort();
     player?.destroy();
     player = track = project = loop = lyricsBase = composerTime = hovered = null;
     mixId = "";
@@ -1647,27 +1764,30 @@ addEventListener("keydown", (e) => {
     open.open = false;
     open.querySelector("summary").focus();
 });
-// With a mouse, the Markers menu opens on hover; touch and keyboard still press it
-const markersMenu = $("add-marker").closest(".menu");
-let overMarkers = false;
-markersMenu.onpointerenter = (e) => {
-    if (e.pointerType === "mouse") markersMenu.open = overMarkers = true;
-};
-markersMenu.onpointerleave = (e) => {
-    if (e.pointerType === "mouse") markersMenu.open = overMarkers = false;
-};
-markersMenu.querySelector("summary").onclick = (e) => {
-    if (!overMarkers || !e.detail) return; // e.detail is 0 for the keyboard
-    e.preventDefault(); // a click would close what hovering has just opened
-    markersMenu.open = true;
-};
+// With a mouse, the Markers and Parts menus open on hover; touch and keyboard still press them
+for (const el of document.querySelectorAll(".menu.labelled")) {
+    let over = false;
+    el.onpointerenter = (e) => {
+        if (e.pointerType === "mouse") el.open = over = true;
+    };
+    el.onpointerleave = (e) => {
+        if (e.pointerType === "mouse") el.open = over = false;
+    };
+    el.querySelector("summary").onclick = (e) => {
+        if (!over || !e.detail) return; // e.detail is 0 for the keyboard
+        e.preventDefault(); // a click would close what hovering has just opened
+        el.open = true;
+    };
+}
 $("back-to-parts").onclick = () => {
     wantOriginal = false;
     listenTo(mixId, "stems");
 };
 $("edit-notes").onclick = editNotes;
 $("tempo").onclick = editTempo;
-$("reset-stems").onclick = () => changeStems(() => ({ mute: false }));
+$("download-mp3").onclick = downloadMp3;
+// Signed links go stale, so use the latest one when clicked
+$("download-original").onclick = () => ($("download-original").href = fileById(mixId).downloadUrl);
 $("save-lyrics").onclick = saveLyrics;
 $("lyrics").oninput = lyricsChanged;
 

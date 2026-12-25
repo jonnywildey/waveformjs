@@ -192,8 +192,9 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary:hover, .menu[open] summary { background: var(--field); }
 /* A menu that opens from a normal-looking button */
-#transport .menu { margin-left: auto; }
+#transport .menu, #parts-menu { margin-left: auto; }
 .menu.labelled summary { width: auto; height: 40px; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); font-size: 0.88rem; }
+.menu.labelled > div { width: max-content; max-width: min(300px, 80vw); }
 .head .menu { flex: none; align-self: flex-start; }
 .menu > div { position: absolute; right: 0; z-index: 4; min-width: 180px; padding: 6px; border-radius: 14px; background: #2b2933; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
 .menu > div > * { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; text-align: left; text-decoration: none; min-height: 44px; font-size: 0.9rem; }
