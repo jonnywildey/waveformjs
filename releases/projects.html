@@ -9,7 +9,7 @@
         <meta name="projects-api" content="https://band-room.alphabetsheaven.workers.dev/api/" />
         <meta name="robots" content="noindex, nofollow" />
         <meta name="referrer" content="no-referrer" />
-        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap" rel="stylesheet" />
         <link href="style/projects.css" rel="stylesheet" />
     </head>
     <!-- Shared band workspace: projects.html#<code>, then /<track id> or /project/<id>.
@@ -86,10 +86,14 @@
                     <button id="tempo" class="quiet" title="Set the tempo of this mix"></button>
                     <button id="loop" hidden title="Repeat this bit until you stop it"></button>
                     <button id="back-to-parts" hidden title="Go back to the separate parts">Playing the original mix · Back to parts</button>
-                    <span class="spacer"></span>
-                    <button id="copy-markers" class="quiet" hidden title="Use the same markers on this mix"></button>
-                    <button id="edit-markers" class="quiet" hidden title="Rename, move or delete markers">Edit markers</button>
-                    <button id="add-marker" title="Name this moment, like Verse or Chorus"><i data-icon="flag"></i> Add marker</button>
+                    <details class="menu labelled">
+                        <summary title="Name the bits of the song, like Verse and Chorus"><i data-icon="flag"></i> Markers</summary>
+                        <div>
+                            <button id="add-marker" title="Name this moment, like Verse or Chorus"><i data-icon="flag"></i> Add marker here</button>
+                            <button id="edit-markers" hidden title="Rename, move or delete markers"><i data-icon="pencil"></i> Edit markers</button>
+                            <button id="copy-markers" hidden title="Use the same markers on this mix"></button>
+                        </div>
+                    </details>
                 </div>
                 <div id="timeline">
                     <div id="marker-strip"></div>
@@ -124,7 +128,7 @@
                 </section>
                 <section id="say">
                     <div class="row heading">
-                        <h2 title="Reactions and comments are pinned to the current moment"><i data-icon="comment"></i> What do you think?</h2>
+                        <h2 title="Reactions and comments are pinned to the current moment"><i data-icon="comment"></i> Comments</h2>
                     </div>
                     <form id="composer">
                         <textarea id="composer-text" rows="1" placeholder="Say something about this moment…" maxlength="4000" aria-label="Comment"></textarea>
@@ -142,16 +146,14 @@
                 </section>
             </div>
 
-            <section data-drop="stem">
-                <div class="row heading">
-                    <h2 id="stems-heading" title="Each instrument on its own, for this mix">Parts</h2>
-                    <button id="mute-placeholders" hidden title="Turn off every part marked as a placeholder">Turn off placeholders</button>
-                    <button id="reset-stems" hidden title="Turn every part back on">Full mix</button>
-                </div>
-                <p id="stems-help" class="dim">Tap your instrument to turn it off, then play it yourself. “Solo” lets you hear one part on its own.</p>
+            <section data-drop="stem" aria-label="Parts">
                 <p id="stem-warning" class="warning" hidden></p>
                 <div id="stems"></div>
-                <button id="add-stems" data-add="stem" title="Add a recording of each instrument">+ Add parts</button>
+                <div id="stem-buttons" class="row">
+                    <button id="add-stems" data-add="stem" title="Add a recording of each instrument">+ Add parts</button>
+                    <span class="spacer"></span>
+                    <button id="reset-stems" hidden title="Turn every part back on">Full mix</button>
+                </div>
             </section>
 
             <details class="card" data-drop="mix">
@@ -166,37 +168,32 @@
                 <button data-add="file" title="Add files of any type and size">+ Add files</button>
             </details>
 
-            <section>
-                <div class="row heading">
-                    <h2 title="What still needs doing on this track"><i data-icon="todo"></i> To-dos <span id="todo-count" class="count"></span></h2>
-                </div>
+            <details class="card">
+                <summary title="What still needs doing on this track"><i data-icon="todo"></i> To-dos <span id="todo-count" class="count"></span></summary>
                 <div id="todos"></div>
                 <form id="new-todo" class="row">
                     <input name="text" placeholder="Something that needs doing…" maxlength="500" aria-label="New to-do" autocomplete="off" required />
                     <button title="Add this to the list">Add</button>
                 </form>
-            </section>
+            </details>
 
-            <section>
-                <div class="row heading">
-                    <h2 title="Everyone can edit these, and earlier versions are kept"><i data-icon="mic"></i> Lyrics</h2>
-                    <span id="lyrics-by" class="dim"></span>
-                    <button id="save-lyrics" class="primary" hidden title="Save for everyone. Earlier versions are kept">Save new version</button>
-                </div>
+            <details class="card">
+                <summary title="Everyone can edit these, and earlier versions are kept"><i data-icon="mic"></i> Lyrics <span id="lyrics-by" class="count"></span></summary>
                 <textarea id="lyrics" placeholder="Write or paste lyrics…" aria-label="Lyrics"></textarea>
+                <button id="save-lyrics" class="primary" hidden title="Save for everyone. Earlier versions are kept">Save new version</button>
                 <details id="lyrics-history" hidden>
                     <summary title="Look at or go back to older lyrics">Earlier versions</summary>
                     <div id="lyrics-versions"></div>
                 </details>
-            </section>
+            </details>
 
             <details class="card">
                 <summary title="Every name this track has had"><i data-icon="tag"></i> Name history</summary>
                 <div id="names"></div>
             </details>
 
-            <details id="deleted" hidden>
-                <summary title="Bring back deleted files, mixes and parts">Deleted</summary>
+            <details id="deleted" class="card" hidden>
+                <summary title="Bring back deleted files, mixes and parts"><i data-icon="trash"></i> Deleted <span id="deleted-count" class="count"></span></summary>
                 <div id="deleted-list"></div>
             </details>
         </main>

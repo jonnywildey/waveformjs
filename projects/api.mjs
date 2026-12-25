@@ -33,7 +33,7 @@ const MAX_FILE = 200 * 1024 * MB;
 const ID_RE = /^[a-z0-9]{12,40}$/;
 const MAX_LYRICS_VERSIONS = 100;
 const KINDS = ["mix", "stem", "file", "artwork"];
-const STEM_STATUS = ["final", "placeholder", "open"];
+const STEM_STATUS = ["final", "placeholder"];
 
 class HttpError extends Error {
   constructor(status, message) {

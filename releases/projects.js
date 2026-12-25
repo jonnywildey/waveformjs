@@ -8,7 +8,8 @@ const API = location.port ? "/api/" : document.querySelector("meta[name=projects
 const POLL_MS = 15000;
 const PEAKS = 600;
 const MAX_STEMS = 8;
-const STATUS = { final: "Final", placeholder: "Placeholder", open: "Yours to write" };
+const STATUS = { final: "Final", placeholder: "Placeholder" };
+const KIND_NAMES = { mix: "Mix", stem: "Part", file: "File" };
 const SECTIONS = ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Breakdown", "Solo", "Outro"];
 // Stored as emoji, shown as icons: [icon, label, colour]. Only the heart can be added
 // now; the others are here for reactions people have already left
@@ -37,6 +38,7 @@ const ICONS = {
     pencil: "M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z",
     trash: "M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
     check: "M20 6L9 17l-5-5",
+    copy: "M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
     note: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8",
     comment: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
     todo: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
@@ -849,7 +851,7 @@ function renderPlayer() {
     const other = all.find((m) => m.id !== mixId && live(track.markers).some((k) => k.mixId === m.id));
     $("copy-markers").hidden = !!markers.length || !other;
     if (other) {
-        $("copy-markers").textContent = `Copy markers from ${other.name}`;
+        $("copy-markers").replaceChildren(icon("copy"), ` Copy from ${other.name}`);
         $("copy-markers").onclick = () => edit({ op: "copyMarkers", from: other.id, to: mixId });
     }
 
@@ -958,16 +960,17 @@ function renderStems() {
     $("stems").replaceChildren(
         ...stems.map((f) => {
             const on = audible(f.id);
+            const state = (on ? "On" : "Off") + (f.status === "placeholder" ? " · Placeholder" : "");
             const alone = on && stems.length > 1 && stems.every((o) => o.id === f.id || !audible(o.id));
             const canvas = h("canvas");
             canvas.dataset.id = f.id;
             return h("div", { className: `item stem${on ? "" : " silent"}`, style: `--part:${partColour(stems, f)}` },
                 h("button", {
-                    className: "part", "aria-pressed": String(on), "aria-label": `${f.name}, ${on ? "on" : "off"}`,
+                    className: "part", "aria-pressed": String(on), "aria-label": `${f.name}, ${state}`,
                     title: on ? "Turn off, to play it yourself" : "Turn on",
                     onclick: () => changeStems((o) => (o.id === f.id ? { mute: on } : {})),
                 },
-                    f.name, h("small", { textContent: on ? "On" : "Off" })),
+                    f.name, h("small", { textContent: state })),
                 h("div", { className: "stem-wave" }, canvas, ...markerLines(), h("div", { className: "playhead" })),
                 h("div", { className: "row stem-actions" },
                     h("button", {
@@ -983,18 +986,13 @@ function renderStems() {
                         },
                     }),
                     fileActions(f)),
-                (f.status !== "final" || f.description) && h("div", { className: "stem-note dim" },
-                    f.status !== "final" && h("span", { className: `badge ${f.status}`, textContent: STATUS[f.status] }),
-                    f.description && ` ${f.description}`));
+                f.description && h("div", { className: "stem-note dim", textContent: f.description }));
         }),
     );
     if (!stems.length) $("stems").append(h("p", { className: "empty", textContent: mixId ? "No separate parts yet. Add a recording of each instrument and everyone can turn theirs off and play along." : "Add a mix first, then its parts." }));
 
     const mix = mixId && fileById(mixId);
-    $("stems-heading").textContent = mix && mixes().length > 1 ? `Parts for ${mix.name}` : "Parts";
     $("add-stems").disabled = !mix;
-    $("stems-help").hidden = !stems.length;
-    $("mute-placeholders").hidden = !stems.some((f) => f.status === "placeholder");
     $("reset-stems").hidden = !stems.some((f) => settingsFor(f.id).mute);
 
     const lengths = stems.map((f) => f.duration);
@@ -1043,9 +1041,11 @@ function renderFiles() {
 
     const gone = track.files.filter((f) => f.deletedAt);
     $("deleted").hidden = !gone.length;
+    $("deleted-count").textContent = gone.length;
     $("deleted-list").replaceChildren(...gone.map((f) =>
         h("div", { className: "item row" },
-            h("span", { className: "grow", textContent: `${f.name} (${f.kind}, deleted by ${f.deletedBy})` }),
+            h("div", { className: "grow" }, `${f.name} `,
+                h("span", { className: "dim", textContent: `${KIND_NAMES[f.kind]} · deleted by ${f.deletedBy} · ${fmtDate(f.deletedAt)}` })),
             h("button", { textContent: "Restore", title: "Bring this back", onclick: () => edit({ op: "restore", type: "files", id: f.id }) }))));
 }
 
@@ -1647,13 +1647,26 @@ addEventListener("keydown", (e) => {
     open.open = false;
     open.querySelector("summary").focus();
 });
+// With a mouse, the Markers menu opens on hover; touch and keyboard still press it
+const markersMenu = $("add-marker").closest(".menu");
+let overMarkers = false;
+markersMenu.onpointerenter = (e) => {
+    if (e.pointerType === "mouse") markersMenu.open = overMarkers = true;
+};
+markersMenu.onpointerleave = (e) => {
+    if (e.pointerType === "mouse") markersMenu.open = overMarkers = false;
+};
+markersMenu.querySelector("summary").onclick = (e) => {
+    if (!overMarkers || !e.detail) return; // e.detail is 0 for the keyboard
+    e.preventDefault(); // a click would close what hovering has just opened
+    markersMenu.open = true;
+};
 $("back-to-parts").onclick = () => {
     wantOriginal = false;
     listenTo(mixId, "stems");
 };
 $("edit-notes").onclick = editNotes;
 $("tempo").onclick = editTempo;
-$("mute-placeholders").onclick = () => changeStems((f) => ({ mute: f.status === "placeholder" || settingsFor(f.id).mute }));
 $("reset-stems").onclick = () => changeStems(() => ({ mute: false }));
 $("save-lyrics").onclick = saveLyrics;
 $("lyrics").oninput = lyricsChanged;
