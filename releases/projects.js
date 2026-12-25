@@ -958,7 +958,7 @@ function renderPlayer() {
         el.dataset.index = i;
         return el;
     }));
-    if (mix && !markers.length) $("marker-strip").append(h("span", { className: "dim", textContent: "Add markers to name each bit of the song, like Verse and Chorus" }));
+    if (mix && !markers.length) $("marker-strip").append(h("span", { className: "dim", textContent: "Add markers, like Verse and Chorus" }));
     $("marker-lines").replaceChildren(...markerLines());
     $("edit-markers").hidden = !markers.length;
     const other = all.find((m) => m.id !== mixId && live(track.markers).some((k) => k.mixId === m.id));
