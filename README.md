@@ -205,6 +205,7 @@ To replace a mix, drop the new MP3 into `wip/<code>/` (same filename, or update 
 - **Projects** group tracks. Artwork on a project (or on one track, which wins) sets the page background and colours, picked from the image and adjustable under "Colours".
 - **Mixes** each have their own notes, tempo, up to 8 stems (mute/solo, optional "placeholder" label), section markers with loops, and comments pinned to a moment.
 - **Tracks** can be renamed (with a name history) but not deleted.
+- **Download as you hear it** mixes the parts into an MP3 as they're set (on/off and volume) in the browser, for practising elsewhere.
 - **To-dos** are one list per track.
 - **Lyrics** keep earlier versions. **Files** can be any size.
 
@@ -221,7 +222,7 @@ node projects/cli.mjs publish <band-id>        # copy a band to the online versi
 node --test projects/test.mjs projects/r2.test.mjs # the second needs rclone
 ```
 
-After changing `projects.js` or `projects.css`, run the tests: they give the new `?v=` value to put in `projects.html`, so nobody's browser mixes old and new files.
+After changing `mp3-worker.js`, `projects.js` or `projects.css`, run the tests: they give the new `?v=` value to use, so nobody's browser mixes old and new files.
 
 Everything is saved in the gitignored `projects-data/` (JSON files plus uploads, no database). Anyone with a band's link can edit it. Deletes are soft: the bytes stay in `projects-data/`.
 
@@ -233,6 +234,7 @@ Everything is saved in the gitignored `projects-data/` (JSON files plus uploads,
 | `projects/fs-storage.mjs` | Local storage, including stand-ins for R2's signed URLs and multipart uploads |
 | `projects/server.mjs` | Local server for the site, API and storage |
 | `releases/projects.html`, `projects.js`, `style/projects.css` | The page |
+| `releases/mp3-worker.js`, `vendor/lame.min.js` | Makes the MP3s, using [lamejs](https://github.com/zhuker/lamejs) 1.2.1 (LGPL-3.0, unmodified) |
 
 ---
 
