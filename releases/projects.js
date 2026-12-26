@@ -31,6 +31,8 @@ const ICONS = {
     tag: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01",
     mic: "M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8",
     disc: circle(12, 12, 10) + circle(12, 12, 3),
+    reset: "M1 4v6h6M3.51 15a9 9 0 1 0 2.13-9.36L1 10",
+    speed: "M3.5 18.5a10 10 0 1 1 17 0M12 14l4.5-5",
     music: `M9 18V5l12-2v13${circle(6, 18, 3)}${circle(18, 16, 3)}`,
     image: `M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z${circle(8.5, 8.5, 1.5)}M21 15l-5-5L5 21`,
     eye: `M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z${circle(12, 12, 3)}`,
@@ -85,6 +87,7 @@ let wantOriginal = false; // asked to hear the mix file even though there are st
 let player = null;
 let recorder = null; // while recording a part (projects-record.js)
 let loop = null; // { start, end }
+let speed = 1; // of playback, with the pitch kept; back to normal on each track
 let stemSettings = {}; // { [file id]: { mute, solo, volume } }, kept per device
 let lyricsBase = null; // the saved lyrics the textarea is based on
 
@@ -347,6 +350,8 @@ function showLoading(title, detail, fraction) {
     $("loading-retry").hidden = fraction !== null;
 }
 
+const PITCH_DELAY = 0.045; // seconds pitch-worklet.js holds the sound back, on average
+
 let stallMs = 15000; // give up on a download when nothing at all has arrived for this long
 
 class MixPlayer {
@@ -355,6 +360,7 @@ class MixPlayer {
         this.audio = new Audio();
         this.audio.preload = "metadata";
         this.audio.src = file.url;
+        this.speedChanged();
         this.pending = null;
         this.audio.onloadedmetadata = () => {
             if (this.pending !== null) this.audio.currentTime = this.pending;
@@ -405,6 +411,10 @@ class MixPlayer {
     loopChanged(at) {
         if (Math.abs(at - this.time) > 0.05) this.seek(at);
     }
+    speedChanged() {
+        // Browsers keep the pitch by themselves here. The default is for when the file reloads.
+        this.audio.defaultPlaybackRate = this.audio.playbackRate = speed;
+    }
     destroy() {
         this.dead = true;
         this.pause();
@@ -438,6 +448,7 @@ class StemPlayer {
     constructor(files) {
         this.duration = Math.max(...files.map((f) => f.duration));
         this.offset = 0;
+        this.speed = 1; // what it's really playing at
         this.playing = false;
         this.voices = new Map();
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -537,7 +548,7 @@ class StemPlayer {
     }
     get time() {
         if (!this.playing) return this.offset;
-        let t = this.offset + Math.max(0, this.ctx.currentTime - this.startedAt);
+        let t = this.offset + Math.max(0, this.ctx.currentTime - this.startedAt - (this.pitch ? PITCH_DELAY : 0)) * this.speed;
         if (loop && t >= loop.end) t = loop.start + ((t - loop.start) % (loop.end - loop.start));
         return Math.min(t, this.duration);
     }
@@ -553,10 +564,20 @@ class StemPlayer {
     }
     start() {
         this.stop();
+        this.output.disconnect();
+        if (this.speed === 1) this.output.connect(this.ctx.destination);
+        else {
+            const channels = isPhone ? 1 : 2;
+            this.pitch = new AudioWorkletNode(this.ctx, "pitch", {
+                channelCount: channels, channelCountMode: "explicit", outputChannelCount: [channels], processorOptions: { speed: this.speed },
+            });
+            this.output.connect(this.pitch).connect(this.ctx.destination);
+        }
         this.startedAt = this.ctx.currentTime + 0.05; // one shared start time keeps them in sync
         for (const voice of this.voices.values()) {
             const node = this.ctx.createBufferSource();
             node.buffer = voice.buffer;
+            node.playbackRate.value = this.speed;
             if (loop) Object.assign(node, { loop: true, loopStart: loop.start, loopEnd: loop.end });
             node.connect(voice.gain);
             node.start(this.startedAt, this.offset);
@@ -570,6 +591,9 @@ class StemPlayer {
             voice.node?.disconnect();
             voice.node = null;
         }
+        this.pitch?.port.postMessage("stop");
+        this.pitch?.disconnect();
+        this.pitch = null;
         this.playing = false;
     }
     pause() {
@@ -589,6 +613,14 @@ class StemPlayer {
     }
     // Call with the time from before the loop changed
     loopChanged(at) {
+        this.seek(at);
+    }
+    async speedChanged() {
+        const wanted = speed;
+        if (wanted !== 1) await (this.pitchReady ||= this.ctx.audioWorklet.addModule("pitch-worklet.js?v=e5485b25"));
+        if (this.dead || speed !== wanted || this.speed === wanted) return;
+        const at = this.time;
+        this.speed = wanted;
         this.seek(at);
     }
     applyGains() {
@@ -625,6 +657,7 @@ function listenTo(nextMix, nextMode, { keepTime = true } = {}) {
         player = mode === "stems" ? new StemPlayer(ofKind("stem")) : new MixPlayer(fileById(mixId));
         if (loop && loop.end > duration()) loop = null;
         player.seek(Math.min(at, duration()));
+        setSpeed(speed);
         if (wasPlaying) player.play();
     }
     renderMix();
@@ -657,6 +690,25 @@ function setLoop(next) {
     renderLoop();
 }
 
+async function setSpeed(next) {
+    if (recorder?.busy) {
+        renderSpeed(); // put the slider back
+        return recorder.interrupt();
+    }
+    speed = next;
+    renderSpeed();
+    const changing = player;
+    try {
+        await changing?.speedChanged();
+    } catch (err) {
+        if (changing.dead) return;
+        console.warn(err);
+        toast("Couldn't change the speed. Reload the page and try again.");
+        changing.pitchReady = null;
+        setSpeed(1);
+    }
+}
+
 function togglePlay() {
     if (!player) return;
     if (recorder?.busy) return recorder.interrupt();
@@ -686,21 +738,24 @@ function toggleLoop() {
     player.play();
 }
 
-let shownSection;
+let shownSection = null; // not undefined, which means no section here
 function showSection(t) {
     const s = sectionAt(t);
     const key = loop ? loop : s;
     if (key === shownSection) return;
     shownSection = key;
-    const button = $("loop");
-    button.hidden = !loop && !s;
-    button.className = loop ? "on" : "";
-    button.title = loop ? "Stop repeating and carry on" : "Repeat this bit until you stop it";
-    button.setAttribute("aria-pressed", String(!!loop));
-    const looped = loop && sections.find((x) => Math.abs(x.start - loop.start) < 0.05 && Math.abs(x.end - loop.end) < 0.05);
-    if (loop) button.replaceChildren(icon("repeat"), ` Looping ${looped?.name || `${fmt(loop.start)}–${fmt(loop.end)}`} · Stop`);
-    else if (s) button.replaceChildren(icon("repeat"), ` Loop ${s.name || "this bit"}`);
-    $("loop-hint").hidden = !!loop;
+    // While looping, a lit button that stops it takes the Loop menu's place
+    $("loop").hidden = !loop;
+    $("loop-menu").hidden = !!loop;
+    if (loop) {
+        $("loop-menu").open = false;
+        const looped = sections.find((x) => Math.abs(x.start - loop.start) < 0.05 && Math.abs(x.end - loop.end) < 0.05);
+        const label = `Looping ${looped?.name || `${fmt(loop.start)}–${fmt(loop.end)}`} · Stop`;
+        $("loop").replaceChildren(icon("repeat"), h("span", { className: "word", textContent: ` ${label}` }));
+        $("loop").setAttribute("aria-label", label);
+    }
+    $("loop-section").hidden = !s;
+    if (s) $("loop-section").replaceChildren(icon("repeat"), ` Loop ${s.name || "this bit"}`);
     for (const el of document.querySelectorAll(".section")) el.classList.toggle("current", s === sections[el.dataset.index]);
 }
 
@@ -988,7 +1043,7 @@ function drawStems() {
 }
 
 function renderLoop() {
-    shownSection = undefined; // redraw the button on the next tick
+    shownSection = null; // redraw the button on the next tick
     const region = $("loop-region");
     region.hidden = !loop;
     if (!loop) return;
@@ -1020,8 +1075,9 @@ function renderPlayer() {
     for (const el of $("composer").elements) el.disabled = !mix;
     $("transport").hidden = $("timeline").hidden = $("say").hidden = !mix;
     $("no-mix").hidden = !!mix;
-    $("notes").hidden = $("tempo").hidden = !mix;
-    $("tempo").replaceChildren(icon("music"), mix?.bpm ? ` ${mix.bpm} BPM` : " Set tempo");
+    $("notes").hidden = !mix;
+    if (!sliding) renderSpeed();
+    $("tempo").replaceChildren(icon("music"), mix?.bpm ? ` Tempo: ${mix.bpm} BPM` : " Set tempo");
     if (mix) {
         $("notes-text").textContent = mix.description || "Add notes about this mix…";
         $("notes-text").className = mix.description ? "" : "dim";
@@ -1044,7 +1100,8 @@ function renderPlayer() {
         el.dataset.index = i;
         return el;
     }));
-    if (mix && !markers.length) $("marker-strip").append(h("span", { className: "dim", textContent: "Add markers, like Verse and Chorus" }));
+    $("timeline").classList.toggle("unmarked", !markers.length);
+    $("bubble-row").hidden = !inMix(track.comments).length;
     $("marker-lines").replaceChildren(...markerLines());
     $("edit-markers").hidden = !markers.length;
     const other = all.find((m) => m.id !== mixId && live(track.markers).some((k) => k.mixId === m.id));
@@ -1085,7 +1142,6 @@ function showBubble(t) {
     bubbleFor = key;
     const bubble = $("bubble");
     bubble.style.visibility = c ? "visible" : "hidden";
-    $("loop-hint").style.visibility = c ? "hidden" : "visible"; // they share a spot
     if (!c) return;
     bubble.replaceChildren(h("b", { textContent: c.by }), " ", isReaction(c) ? reactionIcon(c.text) : c.text);
     // Slides from left- to right-aligned so it never runs off either edge
@@ -1422,6 +1478,21 @@ async function editNotes() {
     const mix = fileById(mixId);
     const answer = await ask(`Notes on ${mix.name}`, [{ fields: [{ name: "description", label: "Where parts came from, what's a placeholder, what changed…", value: mix.description, long: true }] }]);
     if (answer) edit({ op: "update", type: "files", id: mix.id, fields: answer[0] });
+}
+
+let sliding = false; // while the speed slider is held
+// The slider goes from 50% slower to 50% faster. The sound changes on letting go,
+// as the parts have to restart; until then only the label follows.
+function renderSpeed(change = Math.round((speed - 1) * 100)) {
+    const bpm = mixId && fileById(mixId)?.bpm;
+    const label = change ? `${change < 0 ? "−" : "+"}${Math.abs(change)}%` : "";
+    $("speed-label").textContent = label || "Speed";
+    $("speed-detail").textContent = (label || "Normal speed") + (bpm ? ` · ${Math.round(bpm * (1 + change / 100))} BPM` : "");
+    $("speed-menu").classList.toggle("changed", !!change);
+    $("speed-button").setAttribute("aria-label", `Speed, ${label || "normal"}`);
+    $("speed").value = change;
+    $("speed").setAttribute("aria-valuetext", change ? `${Math.abs(change)}% ${change < 0 ? "slower" : "faster"}` : "Normal speed");
+    $("speed-reset").disabled = !change;
 }
 
 async function editTempo() {
@@ -1964,6 +2035,7 @@ async function navigate() {
         show(track ? "track-view" : "band-view"); // before rendering, so canvases have a size
         if (track) {
             stemSettings = store.get(`band-stems-${track.id}`) || {};
+            speed = 1;
             renderTrack();
         }
         scrollTo(0, 0);
@@ -1982,7 +2054,7 @@ async function navigate() {
 for (const el of document.querySelectorAll("[data-icon]")) el.replaceWith(icon(el.dataset.icon));
 $("me").onclick = askMe;
 $("play").onclick = togglePlay;
-$("loop").onclick = toggleLoop;
+$("loop").onclick = $("loop-section").onclick = toggleLoop;
 $("loading-retry").onclick = () => player?.play();
 $("more-notes").onclick = () => {
     notesOpen = !notesOpen;
@@ -1990,10 +2062,13 @@ $("more-notes").onclick = () => {
 };
 $("love").append(reactionIcon("❤️"));
 $("love").onclick = () => react("❤️");
-// One menu open at a time; choosing something, clicking elsewhere or Escape closes it
-addEventListener("click", (e) => {
-    for (const el of document.querySelectorAll(".menu[open]")) if (!el.contains(e.target) || e.target.closest(".menu > div")) el.open = false;
-});
+// One menu open at a time; choosing something (but not a speed), pressing elsewhere or
+// Escape closes it. Pressing is pointerdown, as iPhones send no click for empty space.
+const closeMenus = (when) => {
+    for (const el of document.querySelectorAll(".menu[open]")) if (when(el)) el.open = false;
+};
+addEventListener("pointerdown", (e) => closeMenus((el) => !el.contains(e.target)));
+addEventListener("click", (e) => closeMenus((el) => !el.contains(e.target) || (e.target.closest(".menu > div") && !e.target.closest("#speed, #speed-detail, #speed-reset"))));
 addEventListener("keydown", (e) => {
     const open = e.key === "Escape" && document.querySelector(".menu[open]");
     if (!open) return;
@@ -2007,7 +2082,7 @@ for (const el of document.querySelectorAll(".menu.labelled")) {
         if (e.pointerType === "mouse") el.open = over = true;
     };
     el.onpointerleave = (e) => {
-        if (e.pointerType === "mouse") el.open = over = false;
+        if (e.pointerType === "mouse" && !sliding) el.open = over = false;
     };
     el.querySelector("summary").onclick = (e) => {
         if (!over || !e.detail) return; // e.detail is 0 for the keyboard
@@ -2021,6 +2096,17 @@ $("back-to-parts").onclick = () => {
 };
 $("edit-notes").onclick = editNotes;
 $("tempo").onclick = editTempo;
+$("speed").oninput = () => {
+    sliding = true;
+    renderSpeed(Number($("speed").value));
+};
+// Letting go where it started changes nothing, so there's no change event then
+for (const type of ["pointerup", "touchend"]) addEventListener(type, () => (sliding = false));
+$("speed").onchange = () => {
+    sliding = false;
+    setSpeed(1 + $("speed").value / 100);
+};
+$("speed-reset").onclick = () => setSpeed(1);
 $("download-mp3").onclick = downloadMp3;
 $("download-parts").onclick = downloadParts;
 // Signed links go stale, so use the latest one when clicked

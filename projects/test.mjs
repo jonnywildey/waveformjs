@@ -288,7 +288,7 @@ test("resetting the link kills the old one", async () => {
 
 test("the page asks for the current script and styles", () => {
   const read = (file) => fs.readFileSync(new URL(`../releases/${file}`, import.meta.url));
-  const links = { "mp3-worker.js": "projects.js", "record-worklet.js": "projects-record.js", "projects-record.js": "projects.html", "projects.js": "projects.html", "style/projects.css": "projects.html" };
+  const links = { "mp3-worker.js": "projects.js", "pitch-worklet.js": "projects.js", "record-worklet.js": "projects-record.js", "projects-record.js": "projects.html", "projects.js": "projects.html", "style/projects.css": "projects.html" };
   for (const [file, from] of Object.entries(links)) {
     const link = `${file}?v=${createHash("sha256").update(read(file)).digest("hex").slice(0, 8)}`;
     assert.ok(read(from).includes(`"${link}"`), `${file} has changed: use "${link}" in releases/${from}`);
