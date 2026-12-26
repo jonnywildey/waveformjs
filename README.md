@@ -206,6 +206,7 @@ To replace a mix, drop the new MP3 into `wip/<code>/` (same filename, or update 
 - **Mixes** each have their own notes, tempo, up to 8 stems (mute/solo, optional "placeholder" label), section markers with loops, and comments pinned to a moment.
 - **Tracks** can be renamed (with a name history) but not deleted.
 - **Download as you hear it** mixes the parts into an MP3 as they're set (on/off and volume) in the browser, for practising elsewhere. **Download all parts** puts the original files in a zip.
+- **Speed** plays anything from 50% slower to 50% faster in the same key, for learning parts. It only affects the person using it, and downloads and recordings stay at normal speed.
 - **Record a part** in the browser, in time with the others, and it's added as an MP3.
 - **To-dos** are one list per track.
 - **Lyrics** keep earlier versions. **Files** can be any size.
@@ -235,6 +236,7 @@ Everything is saved in the gitignored `projects-data/` (JSON files plus uploads,
 | `projects/fs-storage.mjs` | Local storage, including stand-ins for R2's signed URLs and multipart uploads |
 | `projects/server.mjs` | Local server for the site, API and storage |
 | `releases/projects.html`, `projects.js`, `style/projects.css` | The page |
+| `releases/pitch-worklet.js` | Keeps the pitch when the parts play slower or faster |
 | `releases/projects-record.js`, `record-worklet.js` | Recording a part |
 | `releases/mp3-worker.js`, `vendor/lame.min.js` | Makes the MP3s, using [lamejs](https://github.com/zhuker/lamejs) 1.2.1 (LGPL-3.0, unmodified) |
 

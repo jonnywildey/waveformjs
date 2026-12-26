@@ -97,6 +97,7 @@ class Recorder {
         ctx.resume(); // must be called inside the tap on iOS
         player.pause();
         setLoop(null);
+        setSpeed(1); // the parts are recorded at the speed they're kept
         this.from = player.time >= duration() ? 0 : player.time;
         this.count = "Getting ready…";
         this.go("counting");

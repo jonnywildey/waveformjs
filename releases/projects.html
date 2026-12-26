@@ -12,7 +12,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap" rel="stylesheet" />
         <!-- ?v= follows the file's contents, so a new page never runs an old cached copy.
              projects/test.mjs fails with the right value when it needs changing -->
-        <link href="style/projects.css?v=3e12cd0c" rel="stylesheet" />
+        <link href="style/projects.css?v=049882b2" rel="stylesheet" />
     </head>
     <!-- Shared band workspace: projects.html#<code>, then /<track id> or /project/<id>.
          Needs the API in projects/ (see README → "Projects page"). -->
@@ -86,17 +86,34 @@
                 <div id="transport" class="row">
                     <button id="play" class="primary" title="Play" aria-label="Play"></button>
                     <span id="time" class="time">0:00 / 0:00</span>
-                    <button id="tempo" class="quiet" title="Set the tempo of this mix"></button>
-                    <button id="loop" hidden title="Repeat this bit until you stop it"></button>
                     <button id="back-to-parts" hidden title="Go back to the separate parts">Playing the original mix · Back to parts</button>
-                    <details class="menu labelled">
-                        <summary title="Name the bits of the song, like Verse and Chorus"><i data-icon="flag"></i> Markers</summary>
-                        <div>
-                            <button id="add-marker" title="Name this moment, like Verse or Chorus"><i data-icon="flag"></i> Add marker here</button>
-                            <button id="edit-markers" hidden title="Rename, move or delete markers"><i data-icon="pencil"></i> Edit markers</button>
-                            <button id="copy-markers" hidden title="Use the same markers on this mix"></button>
-                        </div>
-                    </details>
+                    <div id="player-menus">
+                        <details id="speed-menu" class="menu labelled">
+                            <summary id="speed-button" title="Play slower or faster, in the same key"><i data-icon="speed"></i> <span id="speed-label">Speed</span></summary>
+                            <div>
+                                <p id="speed-detail"></p>
+                                <input id="speed" type="range" min="-50" max="50" step="5" value="0" aria-label="Speed" title="Left is slower, right is faster. Only you hear the change." />
+                                <button id="speed-reset" title="Go back to normal speed"><i data-icon="reset"></i> Reset</button>
+                                <button id="tempo" title="Set the tempo of this mix"></button>
+                            </div>
+                        </details>
+                        <details id="loop-menu" class="menu labelled">
+                            <summary title="Repeat a bit of the song" aria-label="Loop"><i data-icon="repeat"></i> <span class="word">Loop</span></summary>
+                            <div>
+                                <button id="loop-section" title="Repeat this bit until you stop it"></button>
+                                <p><i data-icon="select"></i> Drag across the waveform to loop any bit you like.</p>
+                            </div>
+                        </details>
+                        <button id="loop" class="on" hidden title="Stop repeating and carry on"></button>
+                        <details id="markers-menu" class="menu labelled">
+                            <summary title="Name the bits of the song, like Verse and Chorus" aria-label="Markers"><i data-icon="flag"></i> <span class="word">Markers</span></summary>
+                            <div>
+                                <button id="add-marker" title="Name this moment, like Verse or Chorus"><i data-icon="flag"></i> Add marker here</button>
+                                <button id="edit-markers" hidden title="Rename, move or delete markers"><i data-icon="pencil"></i> Edit markers</button>
+                                <button id="copy-markers" hidden title="Use the same markers on this mix"></button>
+                            </div>
+                        </details>
+                    </div>
                 </div>
                 <div id="timeline">
                     <div id="marker-strip"></div>
@@ -114,7 +131,6 @@
                     </div>
                     <div id="pins"></div>
                     <div id="bubble-row">
-                        <p id="loop-hint" class="dim"><i data-icon="select"></i> Drag across the waveform to loop a bit of it</p>
                         <div id="bubble"></div>
                     </div>
                 </div>
@@ -219,7 +235,7 @@
         <dialog id="ask"></dialog>
         <input type="file" id="picker" multiple hidden />
 
-        <script src="projects.js?v=3697e6af"></script>
-        <script src="projects-record.js?v=8df6af78"></script>
+        <script src="projects.js?v=e82bfbe7"></script>
+        <script src="projects-record.js?v=7319dc0a"></script>
     </body>
 </html>
