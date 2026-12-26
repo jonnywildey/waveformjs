@@ -40,6 +40,7 @@ const ICONS = {
     check: "M20 6L9 17l-5-5",
     sliders: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
     plus: "M12 5v14M5 12h14",
+    grip: "M4 9h16M4 15h16",
     copy: "M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
     note: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8",
     comment: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
@@ -82,6 +83,7 @@ let mixId = ""; // the mix being looked at; stems, markers and comments belong t
 let mode = "mix"; // what the player has: the "stems" if there are any, else the "mix" file
 let wantOriginal = false; // asked to hear the mix file even though there are stems
 let player = null;
+let recorder = null; // while recording a part (projects-record.js)
 let loop = null; // { start, end }
 let stemSettings = {}; // { [file id]: { mute, solo, volume } }, kept per device
 let lyricsBase = null; // the saved lyrics the textarea is based on
@@ -637,12 +639,14 @@ function checkSource() {
 
 function seek(t) {
     if (!player) return;
+    if (recorder?.busy) return recorder.interrupt();
     t = Math.max(0, Math.min(t, duration()));
     if (loop && (t < loop.start || t >= loop.end)) setLoop(null);
     player.seek(t);
 }
 
 function setLoop(next) {
+    if (next && recorder?.busy) return recorder.interrupt();
     const at = player?.time ?? 0;
     loop = next;
     if (loop) {
@@ -655,6 +659,7 @@ function setLoop(next) {
 
 function togglePlay() {
     if (!player) return;
+    if (recorder?.busy) return recorder.interrupt();
     if (player.wanted && (player.playing || player.ready)) player.pause();
     else player.play();
 }
@@ -721,6 +726,7 @@ function tick() {
         }
         showBubble(t);
         showSection(t);
+        recorder?.tick(t);
         if (composerTime === null && $("composer-time").textContent !== fmt(t)) $("composer-time").textContent = fmt(t);
     }
     requestAnimationFrame(tick);
@@ -744,16 +750,38 @@ function changeStems(change) {
     } // touching the stem mixer means you want to hear stems
 }
 
-// ── Saving the parts, as they're set now, as an MP3 ─────────────────────────
+// ── Downloading the parts: mixed into an MP3, or all of them in a zip ────────
 
-let making = null; // the AbortController of the MP3 being made
+let making = null; // the AbortController of the download being made
+
+const safeName = (name) => name.replace(/[\\/:*?"<>|]/g, "-").replace(/^\.+/, "") || "Untitled";
 
 // "Song (no Bass).mp3", or "Song (Drums + Bass).mp3" when most parts are off
 function mp3Name(parts) {
     const off = ofKind("stem").filter((f) => !parts.includes(f));
     let which = off.length < parts.length ? off.map((f) => `no ${f.name}`).join(", ") : parts.map((f) => f.name).join(" + ");
     if (which.length > 80) which = plural(parts.length, "part");
-    return `${track.title}${which && ` (${which})`}.mp3`.replace(/[\\/:*?"<>|]/g, "-");
+    return `${safeName(`${track.title}${which && ` (${which})`}`)}.mp3`;
+}
+
+// Like download(), but gives up when nothing has arrived for a while
+async function getPart(f, signal, onBytes) {
+    const stalled = new AbortController();
+    signal.addEventListener("abort", () => stalled.abort());
+    let timer;
+    const heard = (bytes) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => stalled.abort(), stallMs);
+        onBytes(bytes);
+    };
+    heard(0);
+    try {
+        return await download(f, stalled.signal, heard);
+    } catch {
+        throw new Error(`Couldn't get ${f.name}. Check your connection and try again.`);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 // Adds the parts up one at a time, which keeps memory low enough for phones
@@ -768,22 +796,10 @@ async function mixParts(parts, volumes, signal, onStep) {
     const decoder = new OfflineAudioContext(1, 1, rate); // also converts to this rate
     let before = 0;
     for (const [i, f] of parts.entries()) {
-        const stalled = new AbortController();
-        signal.addEventListener("abort", () => stalled.abort());
-        let timer;
-        const onBytes = (bytes) => {
-            clearTimeout(timer);
-            timer = setTimeout(() => stalled.abort(), stallMs);
-            onStep(`Getting ${f.name}…`, (before + bytes) / total);
-        };
-        onBytes(0);
-        try {
-            buffers[i] ||= await decoder.decodeAudioData(await download(f, stalled.signal, onBytes));
-        } catch {
-            throw new Error(`Couldn't get ${f.name}. Check your connection and try again.`);
-        } finally {
-            clearTimeout(timer);
-        }
+        const onBytes = (bytes) => onStep(`Getting ${f.name}…`, (before + bytes) / total);
+        buffers[i] ||= await decoder.decodeAudioData(await getPart(f, signal, onBytes)).catch(() => {
+            throw new Error(`Your browser can't read ${f.name}`);
+        });
         signal.throwIfAborted();
         for (const [c, side] of sides.entries()) {
             const data = buffers[i].getChannelData(Math.min(c, buffers[i].numberOfChannels - 1));
@@ -798,7 +814,7 @@ async function mixParts(parts, volumes, signal, onStep) {
 
 function encodeMp3(mix, signal, onStep) {
     return new Promise((resolve, reject) => {
-        const worker = new Worker("mp3-worker.js?v=014e6b12");
+        const worker = new Worker("mp3-worker.js?v=9450ec7d");
         const end = (settle, value) => {
             worker.terminate();
             settle(value);
@@ -810,18 +826,88 @@ function encodeMp3(mix, signal, onStep) {
     });
 }
 
-async function downloadMp3() {
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+    for (let k = 0; k < 8; k++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
+    return n;
+});
+function crc32(bytes) {
+    let crc = -1;
+    for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 255];
+    return ~crc >>> 0;
+}
+
+// A plain zip without compression, which wouldn't shrink MP3s anyway.
+// files: [{ name, data }], with data as an ArrayBuffer
+function zip(files) {
+    const now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    // Fields as [size in bytes, value]
+    const pack = (...fields) => {
+        const view = new DataView(new ArrayBuffer(fields.reduce((sum, [size]) => sum + size, 0)));
+        let at = 0;
+        for (const [size, value] of fields) {
+            if (size === 2) view.setUint16(at, value, true);
+            else view.setUint32(at, value, true);
+            at += size;
+        }
+        return view.buffer;
+    };
+    const body = [];
+    const index = [];
+    let offset = 0;
+    let indexSize = 0;
+    for (const { name, data } of files) {
+        const label = new TextEncoder().encode(name);
+        // Version, flags (names are UTF-8), no compression, time, date, checksum, sizes, name length, no extras
+        const about = [[2, 20], [2, 0x800], [2, 0], [2, time], [2, date], [4, crc32(new Uint8Array(data))], [4, data.byteLength], [4, data.byteLength], [2, label.length], [2, 0]];
+        body.push(pack([4, 0x04034b50], ...about), label, data);
+        index.push(pack([4, 0x02014b50], [2, 20], ...about, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]), label);
+        offset += 30 + label.length + data.byteLength;
+        indexSize += 46 + label.length;
+    }
+    const end = pack([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, indexSize], [4, offset], [2, 0]);
+    return new Blob([...body, ...index, end], { type: "application/zip" });
+}
+
+function downloadParts() {
+    const parts = ofKind("stem");
+    const total = parts.reduce((sum, f) => sum + f.size, 0);
+    const folder = safeName(`${track.title} parts`);
+    return makeDownload(`${folder}.zip`, async (signal, onStep) => {
+        const files = [];
+        let before = 0;
+        for (const f of parts) {
+            const data = await getPart(f, signal, (bytes) => onStep(`Getting ${f.name}…`, (before + bytes) / total));
+            signal.throwIfAborted();
+            const type = /\.\w+$/.exec(f.filename)?.[0] || ".mp3";
+            const base = safeName(f.name);
+            let name = base + type;
+            for (let n = 2; files.some((x) => x.name.toLowerCase() === `${folder}/${name}`.toLowerCase()); n++) name = `${base} ${n}${type}`;
+            files.push({ name: `${folder}/${name}`, data });
+            before += f.size;
+        }
+        return zip(files);
+    });
+}
+
+function downloadMp3() {
     // Take the settings now, so changing them meanwhile doesn't matter
     const parts = ofKind("stem").filter((f) => audible(f.id) && settingsFor(f.id).volume > 0);
     if (!parts.length) return toast("Every part is off. Turn some on first.");
     const volumes = parts.map((f) => settingsFor(f.id).volume);
-    const name = mp3Name(parts);
+    return makeDownload(mp3Name(parts), async (signal, onStep) =>
+        encodeMp3(await mixParts(parts, volumes, signal, onStep), signal, onStep));
+}
+
+// Shows progress while make(signal, onStep) prepares a file, then saves it
+async function makeDownload(name, make) {
     const { signal } = (making = new AbortController());
     renderStems();
 
     const bar = h("progress", { max: 1, value: 0, "aria-label": "Progress" });
     const status = h("div", { className: "dim" });
-    const button = h("button", { className: "quiet", textContent: "Cancel", title: "Stop making this MP3", onclick: () => making.abort() });
+    const button = h("button", { className: "quiet", textContent: "Cancel", title: "Stop this download", onclick: () => making.abort() });
     const row = h("div", { className: "upload" }, h("div", { className: "row" }, h("span", { className: "grow", textContent: name }), button), bar, status);
     $("uploads").append(row);
     const onStep = (text, fraction) => {
@@ -829,15 +915,15 @@ async function downloadMp3() {
         bar.value = fraction;
     };
     try {
-        const mp3 = await encodeMp3(await mixParts(parts, volumes, signal, onStep), signal, onStep);
-        const url = URL.createObjectURL(mp3);
+        const file = await make(signal, onStep);
+        const url = URL.createObjectURL(file);
         const link = h("a", { href: url, download: name });
         if (isPhone) {
             // Phones may block a download that doesn't come straight from a tap
-            const save = h("button", { className: "primary", textContent: "Save", title: "Save the MP3 to this device", onclick: () => link.click() });
+            const save = h("button", { className: "primary", textContent: "Save", title: "Save it to this device", onclick: () => link.click() });
             button.before(save);
             bar.remove();
-            status.textContent = `Ready, ${fmtSize(mp3.size)}`;
+            status.textContent = `Ready, ${fmtSize(file.size)}`;
             Object.assign(button, { textContent: "Close", title: "Close this", onclick: () => { row.remove(); URL.revokeObjectURL(url); } });
         } else {
             link.click();
@@ -1057,6 +1143,7 @@ function fileActions(f) {
     const opens = f.kind === "file" && /\.(pdf|png|jpe?g|txt|mp3|m4a)$/i.test(f.filename);
     return menu(f.name,
         f.kind === "mix" && live(track.files).some((s) => s.kind === "stem" && s.mixId === f.id) && ["headphones", "Play original mix", "Hear the mix file itself instead of the parts", () => {
+            if (recorder) return toast("Finish or close your recording first.");
             wantOriginal = true;
             listenTo(f.id, "mix");
             player.play();
@@ -1084,7 +1171,7 @@ function renderStems() {
                     onclick: () => changeStems((o) => (o.id === f.id ? { mute: on } : {})),
                 },
                     f.name, h("small", { textContent: state })),
-                h("div", { className: "stem-wave" }, canvas, ...markerLines(), h("div", { className: "playhead" })),
+                h("div", { className: "stem-wave", title: "Tap to jump here", onclick: (e) => seek(timeAt(e, e.currentTarget)) }, canvas, ...markerLines(), h("div", { className: "playhead" })),
                 h("div", { className: "row stem-actions" },
                     h("button", {
                         className: alone ? "on" : "", textContent: "Solo", "aria-pressed": String(alone), title: "Hear this part on its own", "aria-label": `Solo ${f.name}`,
@@ -1109,6 +1196,7 @@ function renderStems() {
     $("first-stems").hidden = !!stems.length;
     $("parts-menu").hidden = !stems.length;
     if (mix) $("download-original").href = mix.downloadUrl;
+    $("download-parts").disabled = !!making;
     $("download-mp3").disabled = !!making || !stems.some((f) => audible(f.id));
 
     const lengths = stems.map((f) => f.duration);
@@ -1140,6 +1228,7 @@ function renderMixes() {
                 title: current ? "This is the mix you're looking at" : "Switch to this mix, with its own parts, markers and comments",
                 "aria-label": `${current ? "Showing" : "Show"} ${m.name}`, "aria-pressed": String(current),
                 onclick: () => {
+                    if (recorder) return toast("Finish or close your recording first.");
                     wantOriginal = false;
                     if (!current) listenTo(m.id, "stems");
                     $("player").scrollIntoView({ behavior: "smooth" });
@@ -1619,7 +1708,7 @@ const thumb = (artwork) => (artwork ? h("img", { src: artwork.url, alt: "", load
 // The band's front page, or one project when `project` is set
 function renderList(band) {
     $("band-name").textContent = band.name;
-    if (track) return;
+    if (track || moving) return;
     document.title = project?.title || band.name;
     applyTheme(project?.artwork);
     $("project-head").hidden = !project;
@@ -1632,7 +1721,7 @@ function renderList(band) {
     const projects = live(band.projects);
     // Tracks of a deleted project show up as loose tracks, never hidden
     const parent = (t) => projects.find((p) => p.id === t.projectId);
-    const shown = band.tracks.filter((t) => (project ? t.projectId === project.id : !parent(t)));
+    const shown = inOrder(band.tracks.filter((t) => (project ? t.projectId === project.id : !parent(t))));
     const inProject = (p) => band.tracks.filter((t) => t.projectId === p.id).length;
 
     $("projects").replaceChildren(...projects.map((p) =>
@@ -1652,7 +1741,12 @@ function renderList(band) {
                 t.todos && plural(t.todos, "to-do"),
             ].filter(Boolean).join(" · ") })));
     $("tracks-heading").textContent = project ? "Tracks" : "Loose tracks & ideas";
-    $("tracks").replaceChildren(...shown.map(card));
+    const order = currentOrder();
+    renderOrders(shown);
+    const held = document.activeElement?.closest(".order-row")?.dataset.track;
+    $("tracks").classList.toggle("ordered", !!order);
+    $("tracks").replaceChildren(...shown.map((t) => (order ? orderRow(t, card(t), order) : card(t))));
+    if (held) document.querySelector(`[data-track="${held}"] .handle`)?.focus();
     if (!shown.length) $("tracks").append(h("p", { className: "empty", textContent: "No tracks here yet." }));
     const goneProjects = project ? [] : band.projects.filter((p) => p.deletedAt);
     if (goneProjects.length)
@@ -1660,12 +1754,150 @@ function renderList(band) {
             ...goneProjects.map((p) => h("a", { className: "track-card", title: `Open ${p.title} to restore it`, href: `#${code}/project/${p.id}` }, p.title))));
 }
 
+// ── Running orders: named ways to order a project's tracks ──────────────────
+
+// Which order you're looking at is remembered on this device
+const orderKey = () => `band-order-${project.id}`;
+const currentOrder = () => project && live(project.orders || []).find((o) => o.id === store.get(orderKey()));
+function showOrder(id) {
+    store.set(orderKey(), id);
+    reloadList();
+}
+
+// Tracks added to the project since the order was made go at the end
+function inOrder(tracks) {
+    const order = currentOrder();
+    if (!order) return tracks;
+    const place = (t) => (order.trackIds.includes(t.id) ? order.trackIds.indexOf(t.id) : Infinity);
+    return [...tracks].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
+}
+
+let ordersShown = "";
+function renderOrders(tracks) {
+    const orders = project ? live(project.orders || []) : [];
+    const current = currentOrder();
+    $("orders").hidden = !project || (tracks.length < 2 && !orders.length);
+    const key = JSON.stringify([project?.id, current?.id, orders.map((o) => [o.id, o.name]), tracks.map((t) => t.id)]);
+    if (key === ordersShown) return; // so refreshing doesn't close an open menu
+    ordersShown = key;
+    const pick = (o, name, title) => h("button", {
+        className: o?.id === current?.id ? "on" : "", textContent: name, title, "aria-pressed": String(o?.id === current?.id),
+        onclick: () => showOrder(o?.id ?? null),
+    });
+    $("orders").replaceChildren(
+        pick(undefined, "Latest first", "Most recently updated at the top"),
+        ...orders.flatMap((o) => [
+            pick(o, o.name, `${o.by}'s order, ${fmtDate(o.createdAt)}`),
+            o === current && menu(o.name,
+                ["pencil", "Rename", "Change this order's name", () => renameOrder(o)],
+                ["trash", "Delete", "Delete this order. The tracks are kept", () => removeOrder(o)]),
+        ]).filter(Boolean),
+        h("button", { className: "quiet", title: "Save another order, starting from the one you're looking at", onclick: () => addOrder(tracks) }, icon("plus"), " New order"),
+    );
+}
+
+async function addOrder(tracks) {
+    const answer = await ask("New order", [{ fields: [{ name: "name", label: "What should it be called?", placeholder: "e.g. Jonny's pick, Loud ones first", required: true, max: 100 }] }], "Create");
+    if (!answer) return;
+    const known = new Set((project.orders || []).map((o) => o.id));
+    if (!(await editProject({ op: "add", type: "orders", fields: { name: answer[0].name, trackIds: tracks.map((t) => t.id) } }))) return;
+    const made = project?.orders.find((o) => !known.has(o.id) && o.name === answer[0].name);
+    if (made) showOrder(made.id);
+}
+
+async function renameOrder(order) {
+    const answer = await ask("Rename order", [{ fields: [{ name: "name", label: "Name", value: order.name, required: true, max: 100 }] }]);
+    if (answer) editProject({ op: "update", type: "orders", id: order.id, fields: answer[0] });
+}
+
+async function removeOrder(order) {
+    if (await editProject({ op: "delete", type: "orders", id: order.id }))
+        toast(`${order.name} deleted`, { label: "Undo", hint: "Bring it back", run: () => project && editProject({ op: "restore", type: "orders", id: order.id }) });
+}
+
+// While tracks are being moved, the page mustn't redraw the list from the server
+let moving = false;
+let moveTimer;
+let unsavedMove = false;
+let moveSaves = Promise.resolve();
+function saveMoves(order, delay) {
+    moving = unsavedMove = true;
+    clearTimeout(moveTimer);
+    const path = `projects/${project.id}/edit`;
+    const trackIds = [...$("tracks").querySelectorAll(".order-row")].map((row) => row.dataset.track);
+    const save = () => {
+        const mine = moveTimer;
+        unsavedMove = false;
+        moveSaves = moveSaves
+            .then(() => call(path, { op: "update", type: "orders", id: order.id, fields: { trackIds } }))
+            .catch((err) => toast(err.message))
+            .then(() => {
+                if (mine !== moveTimer) return; // moved again since
+                moving = false;
+                if (!track) reloadList();
+            });
+    };
+    moveTimer = setTimeout(save, delay);
+}
+
+// A track with a handle. The others move around it, since moving the row itself
+// would make the browser drop the drag.
+function orderRow(t, card, order) {
+    const row = h("div", { className: "order-row" });
+    const up = () => row.previousElementSibling?.matches(".order-row") && (row.after(row.previousElementSibling), true);
+    const down = () => row.nextElementSibling?.matches(".order-row") && (row.before(row.nextElementSibling), true);
+    const middle = (el) => {
+        const box = el.getBoundingClientRect();
+        return box.top + box.height / 2;
+    };
+    let dragging = false;
+    let moved = false;
+    const drop = () => {
+        if (!dragging) return;
+        dragging = false;
+        row.classList.remove("moving");
+        if (moved || unsavedMove) saveMoves(order, 0);
+        else moving = false;
+    };
+    const handle = h("button", {
+        className: "quiet handle", title: "Drag to move, or use the up and down arrow keys", "aria-label": `Move ${t.title}`,
+        onpointerdown(e) {
+            if (e.button) return;
+            clearTimeout(moveTimer);
+            moveTimer = null; // so a save still on its way doesn't redraw mid-drag
+            handle.setPointerCapture(e.pointerId);
+            dragging = moving = true;
+            row.classList.add("moving");
+        },
+        onpointermove(e) {
+            if (!dragging) return;
+            while (row.nextElementSibling?.matches(".order-row") && e.clientY > middle(row.nextElementSibling)) moved = down();
+            while (row.previousElementSibling?.matches(".order-row") && e.clientY < middle(row.previousElementSibling)) moved = up();
+            if (e.clientY < 70) scrollBy(0, -14);
+            else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
+        },
+        onpointerup: drop,
+        onpointercancel: drop,
+        onkeydown(e) {
+            const go = { ArrowUp: up, ArrowDown: down }[e.key];
+            if (!go) return;
+            e.preventDefault();
+            if (go()) saveMoves(order, 500); // wait for more presses
+        },
+    }, icon("grip"));
+    row.append(card, handle);
+    row.dataset.track = t.id;
+    return row;
+}
+
 async function reloadList() {
     const id = project?.id;
     try {
         const band = await call("band");
         if (project?.id !== id) return;
-        if (id) project = band.projects.find((p) => p.id === id) || project;
+        const fresh = id && band.projects.find((p) => p.id === id);
+        if (fresh && fresh.rev < project.rev) return; // from before the latest edit
+        if (fresh) project = fresh;
         renderList(band);
     } catch (err) {
         toast(err.message);
@@ -1673,8 +1905,10 @@ async function reloadList() {
 }
 
 async function editProject(op) {
+    const id = project.id;
     try {
-        await call(`projects/${project.id}/edit`, op);
+        const edited = await call(`projects/${id}/edit`, op);
+        if (project?.id === id) project = edited;
         await reloadList();
         return true;
     } catch (err) {
@@ -1695,7 +1929,7 @@ const unsavedLyrics = () => track && lyricsBase && $("lyrics").value !== lyricsB
 
 async function navigate() {
     if (location.hash === currentHash) return;
-    if (unsavedLyrics() && !confirm("Leave without saving your lyrics?")) {
+    if ((unsavedLyrics() && !confirm("Leave without saving your lyrics?")) || (recorder && !recorder.leaveOk())) {
         history.replaceState(null, "", currentHash);
         return;
     }
@@ -1704,7 +1938,9 @@ async function navigate() {
     const projectId = rest[0] === "project" ? rest[1] : null;
     const trackId = projectId ? null : rest[0];
     code = nextCode;
+    recorder?.close();
     making?.abort();
+    moving = false;
     player?.destroy();
     player = track = project = loop = lyricsBase = composerTime = hovered = null;
     mixId = "";
@@ -1786,6 +2022,7 @@ $("back-to-parts").onclick = () => {
 $("edit-notes").onclick = editNotes;
 $("tempo").onclick = editTempo;
 $("download-mp3").onclick = downloadMp3;
+$("download-parts").onclick = downloadParts;
 // Signed links go stale, so use the latest one when clicked
 $("download-original").onclick = () => ($("download-original").href = fileById(mixId).downloadUrl);
 $("save-lyrics").onclick = saveLyrics;
@@ -1863,8 +2100,8 @@ $("add-marker").onclick = addMarker;
 
 // Waveform: click to seek, drag to loop
 let drag = null;
-const timeAt = (e) => {
-    const box = $("wave").getBoundingClientRect();
+const timeAt = (e, wave = $("wave")) => {
+    const box = wave.getBoundingClientRect();
     return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * duration();
 };
 $("wave").onpointerdown = (e) => {
@@ -1939,7 +2176,7 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
 });
 addEventListener("beforeunload", (e) => {
-    if (activeUploads || unsavedLyrics()) e.preventDefault();
+    if (activeUploads || unsavedLyrics() || recorder?.unsaved) e.preventDefault();
 });
 addEventListener("resize", () => {
     if (!track) return;

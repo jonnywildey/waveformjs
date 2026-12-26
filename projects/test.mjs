@@ -194,6 +194,35 @@ test("projects group tracks and share artwork", async () => {
   assert.deepEqual([t.title, t.project], ["Song", null]);
 });
 
+test("projects keep named running orders", async () => {
+  const project = await call("projects", { title: "Album" });
+  const change = (op, extra) => call(`projects/${project.id}/edit`, { by: "Jo", op, type: "orders", ...extra });
+  const [a, b] = [(await track()).id, (await track()).id];
+  assert.equal((await change("add", { fields: { name: "Mine" } })).status, 400);
+  assert.equal((await change("add", { fields: { name: "Mine", trackIds: ["../x"] } })).status, 400);
+  assert.equal((await change("add", { fields: { name: "Mine", trackIds: a } })).status, 400);
+  const { orders } = await change("add", { fields: { name: "Mine", trackIds: [a, b, a] } });
+  assert.deepEqual([orders[0].name, orders[0].trackIds, orders[0].by, orders[0].mixId], ["Mine", [a, b], "Jo", undefined]);
+  await change("update", { id: orders[0].id, fields: { trackIds: [b, a] } });
+  const seen = (await call("band")).projects.find((p) => p.id === project.id);
+  assert.deepEqual([seen.orders[0].name, seen.orders[0].trackIds], ["Mine", [b, a]]);
+  assert.ok((await change("delete", { id: orders[0].id })).orders[0].deletedAt);
+  // Only orders: projects have no to-dos or lyrics, and tracks have no orders
+  assert.equal((await call(`projects/${project.id}/edit`, { op: "add", type: "todos", fields: { text: "x" } })).status, 400);
+  assert.equal((await change("lyrics", { text: "x", baseRev: 0 })).status, 400);
+  assert.equal((await edit(a, { op: "add", type: "orders", fields: { name: "x", trackIds: [] } })).status, 400);
+});
+
+test("projects saved before running orders still take them", async () => {
+  const { id } = await call("projects", { title: "Old" });
+  const key = `bands/${band.id}/projects/${id}/project.json`;
+  const { value: old, etag } = await storage.getJson(key);
+  delete old.orders;
+  await storage.putJson(key, old, etag);
+  const made = await call(`projects/${id}/edit`, { op: "add", type: "orders", fields: { name: "A", trackIds: [] } });
+  assert.equal(made.orders.length, 1);
+});
+
 test("tracks saved by the first version still open", async () => {
   const { id } = await track();
   const mix = await mixFor(id);
@@ -259,7 +288,7 @@ test("resetting the link kills the old one", async () => {
 
 test("the page asks for the current script and styles", () => {
   const read = (file) => fs.readFileSync(new URL(`../releases/${file}`, import.meta.url));
-  const links = { "mp3-worker.js": "projects.js", "projects.js": "projects.html", "style/projects.css": "projects.html" };
+  const links = { "mp3-worker.js": "projects.js", "record-worklet.js": "projects-record.js", "projects-record.js": "projects.html", "projects.js": "projects.html", "style/projects.css": "projects.html" };
   for (const [file, from] of Object.entries(links)) {
     const link = `${file}?v=${createHash("sha256").update(read(file)).digest("hex").slice(0, 8)}`;
     assert.ok(read(from).includes(`"${link}"`), `${file} has changed: use "${link}" in releases/${from}`);
