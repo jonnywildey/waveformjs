@@ -122,6 +122,14 @@ const FIELDS = {
     done: (v) => v === true,
   },
   markers: { name: (v) => required(v, 100, "Marker name"), time: seconds },
+  // Named running orders, on projects
+  orders: {
+    name: (v) => required(v, 100, "Name"),
+    trackIds: (v) =>
+      Array.isArray(v) && v.length <= 1000 && v.every((id) => typeof id === "string" && ID_RE.test(id))
+        ? [...new Set(v)]
+        : fail(400, "Bad order"),
+  },
   todos: { text: (v) => required(v, 500, "To-do"), done: (v) => v === true },
 };
 
@@ -174,10 +182,11 @@ function cleanFile(id, input, by) {
 // ── Track edits: each is a function that mutates the current track ──────────
 
 const PROJECT_OPS = ["rename", "delete", "restore", "theme", "removeArtwork"];
+const ORDER_OPS = ["add", "update", "delete", "restore"];
 
 function applyOp(track, op, by, type) {
-  if (type === "projects" && (!PROJECT_OPS.includes(op.op) || op.type !== undefined))
-    fail(400, "Unknown edit");
+  const allowed = op.type === "orders" ? ORDER_OPS : op.type === undefined ? PROJECT_OPS : [];
+  if (type === "projects" && !allowed.includes(op.op)) fail(400, "Unknown edit");
   const items = op.type === undefined ? null : FIELDS[op.type] && track[op.type];
   if (items === undefined || items === false) fail(400, "Bad type");
   const target = () => items.find((i) => i.id === op.id) || fail(404, "Not found");
@@ -225,9 +234,11 @@ function applyOp(track, op, by, type) {
         if (item.name === undefined || item.time === undefined) fail(400, "Incomplete marker");
       } else if (op.type === "todos") {
         if (item.text === undefined) fail(400, "Incomplete to-do");
+      } else if (op.type === "orders") {
+        if (item.name === undefined || item.trackIds === undefined) fail(400, "Incomplete order");
       } else fail(400, "Files are added by uploading");
-      // To-dos are about the whole track, the rest belong to a mix
-      if (op.type !== "todos") item.mixId = checkMix(track, op.fields?.mixId);
+      // Comments and markers belong to a mix
+      if (op.type === "comments" || op.type === "markers") item.mixId = checkMix(track, op.fields?.mixId);
       items.push(item);
       return;
     }
@@ -311,6 +322,7 @@ export function createApi(storage, { maxBytes = Infinity } = {}) {
     const found = await storage.getJson(docKey(bandId, type, id));
     if (!found) fail(404, "Not found");
     if (type === "tracks") upgrade(found.value);
+    else found.value.orders ??= [];
     return found;
   }
 
@@ -429,6 +441,7 @@ export function createApi(storage, { maxBytes = Infinity } = {}) {
           comments: [],
           todos: [],
         });
+      else doc.orders = [];
       await storage.putJson(docKey(band.id, type, doc.id), doc, null);
       return doc;
     }

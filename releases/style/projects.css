@@ -163,6 +163,16 @@ canvas { display: block; width: 100%; height: 100%; }
 .item.flash { background: var(--field); }
 .track-card, .project-card { box-shadow: var(--raise); transition: transform 0.15s; }
 .track-card { display: flex; gap: 12px; align-items: center; background: var(--field); border-radius: 8px; padding: 12px 14px; margin-top: 8px; text-decoration: none; overflow-wrap: anywhere; }
+/* Numbered, with a handle to move each one */
+#orders { margin-bottom: 12px; }
+#orders .menu > div { left: 0; right: auto; }
+.ordered { counter-reset: place; }
+.order-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; counter-increment: place; border-radius: 8px; }
+.order-row::before { content: counter(place); flex: none; width: 1.6em; text-align: center; color: var(--dim); font-weight: 700; font-variant-numeric: tabular-nums; }
+.order-row .track-card { flex: 1; min-width: 0; margin-top: 0; }
+.order-row.moving { background: var(--field); outline: 2px solid var(--accent); }
+.handle { flex: none; width: 44px; min-height: 44px; touch-action: none; cursor: grab; }
+.moving .handle { cursor: grabbing; }
 .track-card img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; }
 .track-card:hover, .project-card:hover { outline: 1px solid var(--dim); }
 #projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
@@ -178,9 +188,16 @@ summary { cursor: pointer; padding: 8px 0; }
 .part:hover { border-color: #fff; transform: scale(1.02); }
 .part small { display: block; font-weight: 500; font-size: 0.8rem; }
 .silent .part { --raise: var(--well); background: rgba(0, 0, 0, 0.2); color: var(--text); border-style: dashed; }
-.stem .stem-wave { box-shadow: var(--well); position: relative; height: 60px; background: rgba(0, 0, 0, 0.35); border-radius: 12px; overflow: hidden; }
+.stem .stem-wave { box-shadow: var(--well); position: relative; height: 60px; background: rgba(0, 0, 0, 0.35); border-radius: 12px; overflow: hidden; cursor: pointer; }
 .stem.silent .stem-wave { opacity: 0.3; }
 .stem-note { grid-column: 1 / -1; }
+#recorder-body > * { margin-top: 12px; }
+#recorder progress { display: block; width: 100%; accent-color: var(--accent); }
+#recorder .stem-wave { position: relative; height: 80px; background: rgba(0, 0, 0, 0.35); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--well); }
+#record-play { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 1.15rem; }
+.record-big { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.record-big.live::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; border-radius: 50%; background: #ff5a5f; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
 #stem-buttons { margin-top: 12px; }
 input[type="range"] { appearance: none; -webkit-appearance: none; width: 100px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); }
@@ -226,6 +243,7 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
     button.quiet:hover { color: var(--text); }
     button.link:hover:enabled { --tint: var(--flat); color: var(--accent); }
     .track-card:hover, .project-card:hover { transform: translateY(-2px); }
+    .stem-wave:hover { box-shadow: var(--well), 0 0 0 2px rgba(255, 255, 255, 0.35); }
     .art:hover img { filter: brightness(1.15); }
     input:hover, select:hover, textarea:hover, #composer:not(:focus-within):hover { border-color: var(--dim); }
     input[type="range"]:hover { filter: brightness(1.2); }
@@ -260,6 +278,8 @@ dialog .actions { justify-content: flex-end; margin-top: 18px; }
 }
 @media (max-width: 760px) {
     main { padding: 14px 12px 140px; }
+    #orders { position: relative; }
+    #orders .menu { position: static; }
     #about-mix { grid-template-columns: minmax(0, 1fr); }
     #notes p { -webkit-line-clamp: 5; }
     .head { gap: 14px; }

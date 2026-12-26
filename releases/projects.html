@@ -12,7 +12,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap" rel="stylesheet" />
         <!-- ?v= follows the file's contents, so a new page never runs an old cached copy.
              projects/test.mjs fails with the right value when it needs changing -->
-        <link href="style/projects.css?v=4e78fa99" rel="stylesheet" />
+        <link href="style/projects.css?v=3e12cd0c" rel="stylesheet" />
     </head>
     <!-- Shared band workspace: projects.html#<code>, then /<track id> or /project/<id>.
          Needs the API in projects/ (see README → "Projects page"). -->
@@ -57,6 +57,7 @@
                         <button class="primary" title="Create this track">Create</button>
                     </form>
                 </div>
+                <div id="orders" class="row" role="group" aria-label="Track order" hidden></div>
                 <div id="tracks"></div>
             </section>
         </main>
@@ -148,6 +149,11 @@
                 </section>
             </div>
 
+            <section id="recorder" hidden>
+                <h2 title="Play along with the parts and add yours"><i data-icon="mic"></i> Record a part</h2>
+                <div id="recorder-body"></div>
+            </section>
+
             <section data-drop="stem" aria-label="Parts">
                 <p id="stem-warning" class="warning" hidden></p>
                 <div id="stems"></div>
@@ -158,6 +164,8 @@
                         <div>
                             <button id="download-mp3" title="Make an MP3 of the parts as they're set now, to practise with anywhere"><i data-icon="download"></i> Download as you hear it</button>
                             <a id="download-original" title="The finished mix file itself, whatever the parts are set to"><i data-icon="download"></i> Download original mix</a>
+                            <button id="download-parts" title="Each part as its own file, to load into Logic or anything else"><i data-icon="folder"></i> Download all parts (zip)</button>
+                            <button id="record-part" title="Play along with these parts and add your own"><i data-icon="mic"></i> Record a part</button>
                             <button id="add-stems" data-add="stem" title="Add a recording of each instrument"><i data-icon="plus"></i> Add parts</button>
                         </div>
                     </details>
@@ -211,6 +219,7 @@
         <dialog id="ask"></dialog>
         <input type="file" id="picker" multiple hidden />
 
-        <script src="projects.js?v=d4e93f1d"></script>
+        <script src="projects.js?v=3697e6af"></script>
+        <script src="projects-record.js?v=8df6af78"></script>
     </body>
 </html>
