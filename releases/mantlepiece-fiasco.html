@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="favicon.ico" />
+        <title>Efflux — Mantlepiece Fiasco</title>
+        <link href="style/navbar.css" rel="stylesheet" />
+        <link href="style/alphabets.css" rel="stylesheet" />
+        <link href="style/waveformjs.css" rel="stylesheet" />
+
+        <style>
+            :root {
+                --panel-rgb: 36, 22, 12;
+                --accent: #a3ab3a;
+                --accent-rgb: 163, 171, 58;
+                --bg-overlay: rgba(14, 9, 5, 0.8);
+            }
+            .content-container {
+                background:
+                    linear-gradient(var(--bg-overlay), var(--bg-overlay)),
+                    url("images/mantlepiece-fiasco/mantlepiece-fiascoback.jpg") no-repeat
+                        center / cover;
+                background-attachment: fixed;
+            }
+        </style>
+
+        <script>
+            window.albumConfig = {
+                artist: "Efflux",
+                title: "Mantlepiece Fiasco",
+                year: 2008,
+                label: "",
+                credits: [
+                    "James Bates (bass)",
+                    "Joe Clegg (saxophone)",
+                    "Daniel Cronin (guitar, glockenspiel)",
+                    "Jo Donnelly (vocals)",
+                    "Alex James (piano)",
+                    "Ed Mooney (drums, percussion)",
+                    "Jonny Wildey (guitar, tambourine)",
+                    'Dom Hyams (bongos on "False Start")',
+                    'Scott Sheridan (trumpet on "Shaking the Superflux")',
+                    "All music by Efflux",
+                    'All lyrics by Jo Donnelly, except "Trapped in the Astrolab" by Jo Donnelly and Joe Clegg',
+                    "Produced by Jonny Wildey",
+                    "Co-produced by Shane Shanahan and Efflux",
+                    "Drums, saxophone and vocals recorded by Shane Shanahan at Unsigned Studios, St Albans",
+                    "All other instruments recorded by Jonny Wildey at the Wildey, Cronin and Hyams homesteads (St Albans), Spiderweb Shed (Sandridge), James Bates’ house (Nottingham), Alex James’ house (Leeds) and Music Practice Room 5 (Sussex)",
+                    "Mixed by Shane Shanahan at Unsigned Studios",
+                    "Artwork and layout by Tom Malins",
+                    "Special thanks: The Ades, Kevin and Lorraine Bates, Chris Clegg, John and Bernadette Cronin, Catrin Davies, Pauline Hearn, Dom & the Hyams, Bob James, Tom Malins, Elliot Mason, David and Helen Mooney, Elaine O’Connor, Shane Shanahan, Scott Sheridan, The Wildeys, Lucy and Ollie Woolfe",
+                ],
+                artwork: "images/mantlepiece-fiasco/mantlepiece-fiasco.jpg",
+                links: [
+                    {
+                        name: "Bandcamp",
+                        url: "https://efflux.bandcamp.com/album/mantlepiece-fiasco",
+                    },
+                    {
+                        name: "MP3s (zip)",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco.zip",
+                        download: true,
+                    },
+                ],
+                tracks: [
+                    {
+                        id: "false-start",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/01 False Start.mp3",
+                        svgId: "mantlepiece-fiasco/01-false-start.mp3",
+                        title: "False Start",
+                    },
+                    {
+                        id: "bound-to-me",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/02 Bound to Me.mp3",
+                        svgId: "mantlepiece-fiasco/02-bound-to-me.mp3",
+                        title: "Bound to Me",
+                    },
+                    {
+                        id: "capitulate",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/03 Capitulate.mp3",
+                        svgId: "mantlepiece-fiasco/03-capitulate.mp3",
+                        title: "Capitulate",
+                    },
+                    {
+                        id: "dressed-in-electric",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/04 Dressed in Electric.mp3",
+                        svgId: "mantlepiece-fiasco/04-dressed-in-electric.mp3",
+                        title: "Dressed in Electric",
+                    },
+                    {
+                        id: "trapped-in-the-astrolab",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/05 Trapped in the Astrolab.mp3",
+                        svgId: "mantlepiece-fiasco/05-trapped-in-the-astrolab.mp3",
+                        title: "Trapped in the Astrolab",
+                    },
+                    {
+                        id: "do-it-with-a-smile",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/06 Do it with a Smile.mp3",
+                        svgId: "mantlepiece-fiasco/06-do-it-with-a-smile.mp3",
+                        title: "Do it With a Smile",
+                    },
+                    {
+                        id: "shaking-the-superflux",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/07 Shaking the Superflux.mp3",
+                        svgId: "mantlepiece-fiasco/07-shaking-the-superflux.mp3",
+                        title: "Shaking the Superflux",
+                    },
+                    {
+                        id: "bomboon",
+                        url: "https://pub-b2c73c4391b6462980c9e5d8c74b3b8f.r2.dev/audio/Efflux - Mantlepiece Fiasco/08 Bomboon.mp3",
+                        svgId: "mantlepiece-fiasco/08-bomboon.mp3",
+                        title: "Bomboon",
+                    },
+                ],
+            };
+        </script>
+    </head>
+
+    <body>
+        <div class="content-container">
+            <nav class="navbar navbar-static-top">
+                <div class="navbar-collapse">
+                    <ul class="nav navbar-nav">
+                        <li><a href="index.html">Alphabets Heaven</a></li>
+                    </ul>
+                    <div class="nav-social">
+                        <a
+                            href="http://www.soundcloud.com/alphabetsheaven"
+                            target="_blank"
+                            rel="noopener"
+                            ><img src="images/social/sc2.png" alt="SoundCloud"
+                        /></a>
+                        <a
+                            href="https://alphabetsheaven.bandcamp.com/"
+                            target="_blank"
+                            rel="noopener"
+                            ><img
+                                src="images/social/bandcamp.png"
+                                alt="Bandcamp"
+                        /></a>
+                        <a href="about.html" title="About"
+                            ><img src="images/social/info.svg" alt="About"
+                        /></a>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="page-layout">
+                <div class="artwork-column">
+                    <img
+                        class="album-artwork"
+                        id="album-artwork"
+                        src=""
+                        alt=""
+                    />
+                    <div class="artwork-links" id="artwork-links"></div>
+                    <div class="album-credits" id="release-credits"></div>
+                    <details class="fx-section">
+                        <summary>FX</summary>
+                        <div class="fx-controls-wrap">
+                            <div class="fx-controls">
+                                <label for="volume">Volume</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    id="volume"
+                                    step="0.01"
+                                    value="1"
+                                />
+                                <label for="filter">Filter</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    id="filter"
+                                    step="0.01"
+                                    value="1"
+                                />
+                                <label for="delay-send">Delay</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="0.7"
+                                    id="delay-send"
+                                    step="0.01"
+                                    value="0"
+                                />
+                                <label for="delay-time">Delay Time</label>
+                                <input
+                                    type="range"
+                                    min="0.1"
+                                    max="1.2"
+                                    id="delay-time"
+                                    step="0.01"
+                                    value="0.35"
+                                />
+                                <label for="delay-feedback">Feedback</label>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="0.7"
+                                    id="delay-feedback"
+                                    step="0.01"
+                                    value="0.4"
+                                />
+                                <label for="speed">Speed</label>
+                                <input
+                                    type="range"
+                                    min="-1"
+                                    max="1"
+                                    id="speed"
+                                    step="0.01"
+                                    value="0"
+                                />
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="player-column">
+                    <div class="player-header" id="player-header"></div>
+                    <div class="player-backdrop">
+                        <img
+                            class="vinyl-label"
+                            id="vinyl-label"
+                            src=""
+                            alt=""
+                        />
+                        <div class="track-player" id="long"></div>
+                    </div>
+                    <div class="track-below">
+                        <h3 class="track-title"></h3>
+                        <div class="track-time" id="track-time"></div>
+                    </div>
+                </div>
+
+                <aside class="track-list" id="track-list"></aside>
+            </div>
+
+            <div class="artwork-lightbox" id="artwork-lightbox" hidden>
+                <img
+                    class="artwork-lightbox-img"
+                    id="artwork-lightbox-img"
+                    src=""
+                    alt=""
+                />
+            </div>
+        </div>
+
+        <script src="player.js"></script>
+    </body>
+</html>
